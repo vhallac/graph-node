@@ -49,7 +49,7 @@ SYMBOL_FIELDS = {
     "body_hash",
     "call_sites",
 }
-EDGE_FIELDS = {"source", "state", "target", "call_site"}
+EDGE_FIELDS = {"source_id", "state", "target_id", "call_site"}
 
 
 def _load(path: Path) -> dict:
@@ -161,20 +161,19 @@ def test_bvr3_bare_query_returns_every_candidate_in_order() -> None:
     assert ALPHA_RUN_A_ID != BETA_RUN_A_ID
 
 
-def test_bvr3_bare_call_site_expands_to_every_candidate() -> None:
+def test_bvr3_bare_call_site_preserves_candidates_without_winner() -> None:
     result = _load(CALL_SITE)["expectation"]["result"]
     assert result["status"] == "ambiguous"
-    # The bare call site expands to one resolved edge per candidate, with no
-    # selected winner (§2).
+    # One analyzed reference emits one ambiguous edge. Both candidates remain
+    # visible as symbols, but neither becomes a confirmed target (§2, §10).
     edges = result["edges"]
-    assert len(edges) == 2
-    # §10 edge order: identical source and call site, ordered by target ID.
-    assert [e["target"] for e in edges] == sorted([ALPHA_RUN_C_ID, BETA_RUN_C_ID])
-    for edge in edges:
-        assert edge["source"] == CALLER_ID
-        assert edge["state"] == "resolved"
+    assert len(edges) == 1
+    edge = edges[0]
+    assert edge["source_id"] == CALLER_ID
+    assert edge["state"] == "ambiguous"
+    assert edge["target_id"] is None
     ids = {s["id"] for s in result["symbols"]}
-    assert {e["target"] for e in edges} <= ids
+    assert {ALPHA_RUN_C_ID, BETA_RUN_C_ID} <= ids
     # Symbols appear in §9 contract order: Alpha.run, Beta.run, caller.
     assert [s["start"]["offset"] for s in result["symbols"]] == [17, 67, 101]
 
@@ -244,29 +243,29 @@ def test_bvr12_same_named_methods_never_collapse() -> None:
 
 
 # claim: issue-1-BVR-16/edge-shape-and-targets
-# BVR-16: every analyzed reference emits a V1 edge; only resolved edges have
-# string targets; other states use null and omit candidate/reason fields.
-def test_bvr16_edges_are_exact_shape_with_string_targets() -> None:
+# BVR-16: every analyzed reference emits one V1 edge; only resolved edges have
+# string target_id values; other states use null and omit candidate_ids/reason.
+def test_bvr16_edges_are_exact_shape_with_nullable_targets() -> None:
     for path in ALL:
         result = _load(path)["expectation"]["result"]
         ids = {s["id"] for s in result["symbols"]}
         for edge in result["edges"]:
             assert set(edge) == EDGE_FIELDS
-            assert edge["state"] in {"resolved", "dynamic", "unresolved"}
+            assert edge["state"] in {"resolved", "ambiguous", "dynamic", "unresolved"}
             if edge["state"] == "resolved":
-                assert isinstance(edge["target"], str)
-                assert edge["target"] in ids
+                assert isinstance(edge["target_id"], str)
+                assert edge["target_id"] in ids
             else:
-                assert edge["target"] is None
-            # V1 edges never carry candidate or reason fields (§10).
-            assert "candidate" not in edge and "reason" not in edge
+                assert edge["target_id"] is None
+            # V1 edges never carry candidate_ids or reason fields (§10).
+            assert "candidate_ids" not in edge and "reason" not in edge
 
 
 def test_bvr16_every_analyzed_reference_emits_an_edge() -> None:
     call = _load(CALL_SITE)["expectation"]["result"]
-    # caller's single bare reference `run()` emits exactly two edges (one per
-    # candidate); no analyzed reference is left without an edge (§10).
-    # call_sites are incoming references: each method records the site, and
+    # caller's single bare reference `run()` emits exactly one ambiguous edge,
+    # neither zero edges nor one confirmed edge per candidate (§10).
+    # call_sites are incoming references: each candidate records the site, and
     # caller itself has none.
     call_site = call["symbols"][0]["call_sites"]
     assert len(call_site) == 1
@@ -275,7 +274,9 @@ def test_bvr16_every_analyzed_reference_emits_an_edge() -> None:
     edges_at_site = [
         e for e in call["edges"] if e["call_site"] == call_site[0]
     ]
-    assert len(edges_at_site) == 2
+    assert len(edges_at_site) == 1
+    assert edges_at_site[0]["state"] == "ambiguous"
+    assert edges_at_site[0]["target_id"] is None
     # The ambiguous qualified/bare queries analyze no references: no edges.
     for path in (QUALIFIED, BARE):
         assert _load(path)["expectation"]["result"]["edges"] == []

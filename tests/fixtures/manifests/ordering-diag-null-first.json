@@ -64,9 +64,9 @@
       ],
       "edges": [
         {
-          "source": "6a5659dd4e1c6702fe12fbfef2ddb1ab905499915d3236dbbddac3a07a1226a7",
+          "source_id": "6a5659dd4e1c6702fe12fbfef2ddb1ab905499915d3236dbbddac3a07a1226a7",
           "state": "unresolved",
-          "target": null,
+          "target_id": null,
           "call_site": {
             "path": "alpha.py",
             "start": {
@@ -121,7 +121,7 @@
     "deterministic_bytes": {
       "format": "compact-utf8-single-lf",
       "covers": "framed-output",
-      "sha256": "d878db79a86559ae7d694821e83bc669f597a797dc86bc596cd6b8f74d1fd1cb"
+      "sha256": "03158d075587743c713c33d0bda2b84c31202439d76193ae069938aeaf68e148"
     }
   }
 }

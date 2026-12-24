@@ -44,9 +44,9 @@
       ],
       "edges": [
         {
-          "source": "890c826e839693bec2bbb6a4cba6cd90ffcdbf326f5bd57637dc5e48e739d56f",
+          "source_id": "890c826e839693bec2bbb6a4cba6cd90ffcdbf326f5bd57637dc5e48e739d56f",
           "state": "unresolved",
-          "target": null,
+          "target_id": null,
           "call_site": {
             "path": "mixed_uncertainty.py",
             "start": {
@@ -62,9 +62,9 @@
           }
         },
         {
-          "source": "890c826e839693bec2bbb6a4cba6cd90ffcdbf326f5bd57637dc5e48e739d56f",
+          "source_id": "890c826e839693bec2bbb6a4cba6cd90ffcdbf326f5bd57637dc5e48e739d56f",
           "state": "dynamic",
-          "target": null,
+          "target_id": null,
           "call_site": {
             "path": "mixed_uncertainty.py",
             "start": {
@@ -149,15 +149,15 @@
     ],
     "negative_assertions": [
       "top-level status is dynamic: dynamic outranks unresolved under the §5 precedence (BVR-9)",
-      "both edges carry target null; the mixed result still emits one edge per analyzed reference (§10, BVR-16)",
-      "edges with null targets sort before string targets and by call-site start (§10)",
+      "both edges carry target_id null; the mixed result still emits one edge per analyzed reference (§10, BVR-16)",
+      "edges with null target_id values sort before string target_id values and by call-site start (§10)",
       "diagnostics sort by (path, start, end, code, message): the unresolved span precedes the dynamic span (§11.2)",
       "no parallel problems[] channel exists and both non-resolved edges have diagnostics (§5, BVR-8)"
     ],
     "deterministic_bytes": {
       "format": "compact-utf8-single-lf",
       "covers": "framed-output",
-      "sha256": "f2950810020cc9edeadf770ad54dd5c2c53223a3bc309d71d7be5718839babf0"
+      "sha256": "29730838683877289ebb32a202805dfc3481fe2838e4f76163834f4364c4dd0e"
     }
   }
 }

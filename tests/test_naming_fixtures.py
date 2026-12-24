@@ -292,9 +292,9 @@ def test_bvr12_alias_retains_original_identity() -> None:
     assert original["qualified_name"] == "pkg.mod.original"
     # The alias call site resolves to the original identity's ID.
     [edge] = result["edges"]
-    assert edge["source"] == use["id"]
+    assert edge["source_id"] == use["id"]
     assert edge["state"] == "resolved"
-    assert edge["target"] == original["id"]
+    assert edge["target_id"] == original["id"]
     assert edge["call_site"] == use["call_sites"][0]
     # §9: symbols are ordered by (path, start, ...): alias_user.py first.
     assert result["symbols"] == [use, original]

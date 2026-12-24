@@ -58,9 +58,9 @@
       ],
       "edges": [
         {
-          "source": "fc59420538047ed96379d67e6111c9be99e5aa60169dab6fb2eb607f199a0681",
+          "source_id": "fc59420538047ed96379d67e6111c9be99e5aa60169dab6fb2eb607f199a0681",
           "state": "resolved",
-          "target": "fc59420538047ed96379d67e6111c9be99e5aa60169dab6fb2eb607f199a0681",
+          "target_id": "fc59420538047ed96379d67e6111c9be99e5aa60169dab6fb2eb607f199a0681",
           "call_site": {
             "path": "recursion_self.py",
             "start": {
@@ -83,14 +83,14 @@
     "diagnostics": [],
     "negative_assertions": [
       "the self-recursive reference emits exactly one recurse->recurse edge (§10)",
-      "recurse appears exactly once despite being both source and target (§2)",
+      "recurse appears exactly once despite being both source_id and target_id (§2)",
       "no infinite recursion or repeated expansion occurs (§2)",
       "status is ok with an empty diagnostics array (§5)"
     ],
     "deterministic_bytes": {
       "format": "compact-utf8-single-lf",
       "covers": "framed-output",
-      "sha256": "599ef4d0ae3a42502400a3b8c17c2cc832cadc9c341fd6041d667f34c2cf75ee"
+      "sha256": "a17dedc8c6d76fa9ca48a3f837f60b9265b69f036b92cd2ed033c51c5b574586"
     }
   }
 }

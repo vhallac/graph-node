@@ -112,27 +112,9 @@
       ],
       "edges": [
         {
-          "source": "0e401f372c90643f0b4b1102699950282648ff539c19675bd6523b222f90e7a9",
-          "state": "resolved",
-          "target": "f3b9c1508d273ce1400606be8edd7c995ca87f8a18b1b5bf3552f1ee6e797d09",
-          "call_site": {
-            "path": "duplicate_defs.py",
-            "start": {
-              "row": 9,
-              "col": 11,
-              "offset": 89
-            },
-            "end": {
-              "row": 9,
-              "col": 22,
-              "offset": 100
-            }
-          }
-        },
-        {
-          "source": "0e401f372c90643f0b4b1102699950282648ff539c19675bd6523b222f90e7a9",
-          "state": "resolved",
-          "target": "a1ca0b89c007544ee5036640930125bdbc9b0b13efdadcdafe9f295c1119a24d",
+          "source_id": "0e401f372c90643f0b4b1102699950282648ff539c19675bd6523b222f90e7a9",
+          "state": "ambiguous",
+          "target_id": null,
           "call_site": {
             "path": "duplicate_defs.py",
             "start": {
@@ -172,14 +154,14 @@
     "negative_assertions": [
       "both duplicate definitions are returned with distinct snapshot-scoped IDs derived from their start positions (BVR-10)",
       "the two duplicates never collapse into one symbol or one ID (BVR-10)",
-      "no speculative winner is selected and no guessed textual target appears (§10, EXT-2)",
+      "the single reference emits one ambiguous edge with target_id null; no speculative winner or guessed textual target_id appears (§10, EXT-2)",
       "the ambiguity carries a diagnostic with the call-site source span, not a null location (§11)",
       "status is ambiguous, not ok, because a problem diagnostic is present (§5)"
     ],
     "deterministic_bytes": {
       "format": "compact-utf8-single-lf",
       "covers": "framed-output",
-      "sha256": "aa01e2675cc55cb3520220e38593a2d4443b326c83d52fcbae7bf1a9952d15da"
+      "sha256": "5e5e5533c52ea4752fa5b8a6a69e64a9eab1c8de14d50726ef7210de4655bc5d"
     }
   }
 }

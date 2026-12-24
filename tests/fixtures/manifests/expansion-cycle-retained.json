@@ -126,9 +126,9 @@
       ],
       "edges": [
         {
-          "source": "6936c3183da9a72c20c5cf9d54ad6334bd73766a5c5d76586002334f8694e809",
+          "source_id": "6936c3183da9a72c20c5cf9d54ad6334bd73766a5c5d76586002334f8694e809",
           "state": "resolved",
-          "target": "ad0686667a4a6e8abebb405ff98981a1b71d4cf10951b600e3b00f1e4cdd9d79",
+          "target_id": "ad0686667a4a6e8abebb405ff98981a1b71d4cf10951b600e3b00f1e4cdd9d79",
           "call_site": {
             "path": "cycle_graph.py",
             "start": {
@@ -144,9 +144,9 @@
           }
         },
         {
-          "source": "95df81a98c66b82b123aad175c8d247c3e10ebf07c3fcf5e80e5bb2de479301d",
+          "source_id": "95df81a98c66b82b123aad175c8d247c3e10ebf07c3fcf5e80e5bb2de479301d",
           "state": "resolved",
-          "target": "6936c3183da9a72c20c5cf9d54ad6334bd73766a5c5d76586002334f8694e809",
+          "target_id": "6936c3183da9a72c20c5cf9d54ad6334bd73766a5c5d76586002334f8694e809",
           "call_site": {
             "path": "cycle_graph.py",
             "start": {
@@ -162,9 +162,9 @@
           }
         },
         {
-          "source": "ad0686667a4a6e8abebb405ff98981a1b71d4cf10951b600e3b00f1e4cdd9d79",
+          "source_id": "ad0686667a4a6e8abebb405ff98981a1b71d4cf10951b600e3b00f1e4cdd9d79",
           "state": "resolved",
-          "target": "95df81a98c66b82b123aad175c8d247c3e10ebf07c3fcf5e80e5bb2de479301d",
+          "target_id": "95df81a98c66b82b123aad175c8d247c3e10ebf07c3fcf5e80e5bb2de479301d",
           "call_site": {
             "path": "cycle_graph.py",
             "start": {
@@ -194,7 +194,7 @@
     "deterministic_bytes": {
       "format": "compact-utf8-single-lf",
       "covers": "framed-output",
-      "sha256": "6f659142e764dcf24e79577f53eaec5573db0cae9b12fa5823bf150b57bf0b29"
+      "sha256": "52c46822e464f5414431de0408a27ae3c4b2f3f1193391667fec5ed6b85d930f"
     }
   }
 }

@@ -48,7 +48,7 @@ SYMBOL_FIELDS = {
     "body_hash",
     "call_sites",
 }
-EDGE_FIELDS = {"source", "state", "target", "call_site"}
+EDGE_FIELDS = {"source_id", "state", "target_id", "call_site"}
 DIAG_FIELDS = {"code", "message", "path", "start", "end"}
 
 
@@ -153,9 +153,9 @@ def test_ext2_uncertain_edges_never_carry_textual_targets() -> None:
         assert result["status"] in {"dynamic", "unresolved"}
         for edge in result["edges"]:
             assert edge["state"] in {"dynamic", "unresolved"}
-            # Null target exactly: no guessed name, no candidate, no reason.
-            assert edge["target"] is None
-            assert "candidate" not in edge and "reason" not in edge
+            # Null target_id exactly: no guessed name, no candidate_ids, no reason.
+            assert edge["target_id"] is None
+            assert "candidate_ids" not in edge and "reason" not in edge
 
 
 def test_ext2_no_match_invents_nothing() -> None:
@@ -238,8 +238,8 @@ def test_bvr9_single_uncertainty_selects_its_own_status() -> None:
 
 
 # claim: issue-1-BVR-16/uncertainty-edge-shape
-# BVR-16: every analyzed reference emits a V1 edge; only resolved edges have
-# string targets; other states use null and omit candidate/reason fields.
+# BVR-16: every analyzed reference emits one V1 edge; only resolved edges have
+# string target_id values; other states use null and omit candidate_ids/reason.
 def test_bvr16_every_analyzed_reference_emits_an_edge() -> None:
     # dispatcher: one dynamic reference; caller: one unresolved reference;
     # mixed: one dynamic + one unresolved reference. No edge-less reference.
@@ -251,12 +251,12 @@ def test_bvr16_every_analyzed_reference_emits_an_edge() -> None:
         ids = {s["id"] for s in result["symbols"]}
         for edge in result["edges"]:
             assert set(edge) == EDGE_FIELDS
-            assert edge["source"] in ids
+            assert edge["source_id"] in ids
             assert edge["call_site"]["path"] == json.loads(path.read_text())["source"].split("/")[-1]
-    # All targets are null for non-resolved states (§10).
+    # All target_id values are null for non-resolved states (§10).
     for path in (DYNAMIC, UNRESOLVED, MIXED):
         for edge in _load(path)["expectation"]["result"]["edges"]:
-            assert edge["target"] is None
+            assert edge["target_id"] is None
 
 
 def test_bvr16_null_targets_sort_and_diagnostics_order_by_span() -> None:

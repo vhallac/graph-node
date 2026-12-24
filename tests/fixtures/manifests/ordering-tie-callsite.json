@@ -91,9 +91,9 @@
       ],
       "edges": [
         {
-          "source": "aba95822c9c07ade0da3d365e4817bf92fcbe6c03228a9ea064098259156a763",
+          "source_id": "aba95822c9c07ade0da3d365e4817bf92fcbe6c03228a9ea064098259156a763",
           "state": "resolved",
-          "target": "bbcf334becaf3fb97e31a92dc252ba246b68b93c8ec82d1630c36d2bf8d96592",
+          "target_id": "bbcf334becaf3fb97e31a92dc252ba246b68b93c8ec82d1630c36d2bf8d96592",
           "call_site": {
             "path": "tie_callsite.py",
             "start": {
@@ -109,9 +109,9 @@
           }
         },
         {
-          "source": "aba95822c9c07ade0da3d365e4817bf92fcbe6c03228a9ea064098259156a763",
+          "source_id": "aba95822c9c07ade0da3d365e4817bf92fcbe6c03228a9ea064098259156a763",
           "state": "resolved",
-          "target": "bbcf334becaf3fb97e31a92dc252ba246b68b93c8ec82d1630c36d2bf8d96592",
+          "target_id": "bbcf334becaf3fb97e31a92dc252ba246b68b93c8ec82d1630c36d2bf8d96592",
           "call_site": {
             "path": "tie_callsite.py",
             "start": {
@@ -133,7 +133,7 @@
     "exit": 0,
     "diagnostics": [],
     "negative_assertions": [
-      "both resolved edges share the (source, target) prefix and are ordered by call-site start, not call-site emission order (§10)",
+      "both resolved edges share the (source_id, target_id) prefix and are ordered by call-site start, not call-site emission order (§10)",
       "the two call sites on the hit record are sorted by (path, start, end) (§9)",
       "status is ok with an empty diagnostics array (§5)",
       "byte-identical output across repeated identical invocations is a runtime concern executed downstream; this vector pins the derived bytes (§12)"
@@ -141,7 +141,7 @@
     "deterministic_bytes": {
       "format": "compact-utf8-single-lf",
       "covers": "framed-output",
-      "sha256": "14e2876e9e6bca173710f3910d4e98b48caa8d3beef8e6a319d4320e78b9479a"
+      "sha256": "b8ed16f1b020e065187dab1e29bae9c5acd85d66c5c4011d430455cfd57efe4b"
     }
   }
 }

@@ -78,9 +78,9 @@
       ],
       "edges": [
         {
-          "source": "706f559c8697dcc0023f9fc31b18c38e5f5cef921d56a5d1b63e1603debd6b1c",
+          "source_id": "706f559c8697dcc0023f9fc31b18c38e5f5cef921d56a5d1b63e1603debd6b1c",
           "state": "unresolved",
-          "target": null,
+          "target_id": null,
           "call_site": {
             "path": "null_first.py",
             "start": {
@@ -96,9 +96,9 @@
           }
         },
         {
-          "source": "706f559c8697dcc0023f9fc31b18c38e5f5cef921d56a5d1b63e1603debd6b1c",
+          "source_id": "706f559c8697dcc0023f9fc31b18c38e5f5cef921d56a5d1b63e1603debd6b1c",
           "state": "resolved",
-          "target": "1f248d74eea9f96c8426e78a1940775a2b04baaae4bcfafb4ad80e2f6ede43d5",
+          "target_id": "1f248d74eea9f96c8426e78a1940775a2b04baaae4bcfafb4ad80e2f6ede43d5",
           "call_site": {
             "path": "null_first.py",
             "start": {
@@ -136,8 +136,8 @@
     "exit": 0,
     "diagnostics": [],
     "negative_assertions": [
-      "the unresolved edge with a null target sorts before the resolved edge with a string target even though its call site is later in the file (§10)",
-      "the null-target edge carries no candidate or reason field and never acquires a textual target (§10, BVR-16)",
+      "the unresolved edge with a null target_id sorts before the resolved edge with a string target_id even though its call site is later in the file (§10)",
+      "the null-target_id edge carries no candidate_ids or reason field and never acquires a textual target_id (§10, BVR-16)",
       "status is unresolved: the highest-precedence uncertainty present is the unresolved reference (§5)",
       "the unresolved edge has a corresponding unresolved_reference diagnostic at the call-site span (§5, §11)",
       "symbols sort by (path, start, qualified_name, kind, id): anchor precedes winner (§9)",
@@ -146,7 +146,7 @@
     "deterministic_bytes": {
       "format": "compact-utf8-single-lf",
       "covers": "framed-output",
-      "sha256": "400990cade6d0b360c571ce74268c7ad062c41ad9ea39c5692e32ae2ecf1d154"
+      "sha256": "0dfbdbb6608ed47f0d0e8930f05b689a8cd2c44cf26592421061ba800e5db311"
     }
   }
 }

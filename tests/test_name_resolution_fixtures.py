@@ -53,7 +53,7 @@ SYMBOL_FIELDS = {
     "body_hash",
     "call_sites",
 }
-EDGE_FIELDS = {"source", "state", "target", "call_site"}
+EDGE_FIELDS = {"source_id", "state", "target_id", "call_site"}
 
 
 def _load(path: Path) -> dict:
@@ -161,14 +161,17 @@ def test_sc4_deterministic_bytes_match_framed_result() -> None:
 def test_ext2_duplicate_ambiguity_has_no_speculative_target() -> None:
     result = _load(DUPLICATE)["expectation"]["result"]
     assert result["status"] == "ambiguous"
-    # Both duplicate targets are real, distinct symbol IDs — never a guess.
+    # Both duplicate candidates remain real, distinct symbol IDs. The single
+    # analyzed reference has no confirmed target and selects no winner.
     ids = {s["id"] for s in result["symbols"]}
-    for e in result["edges"]:
-        assert e["state"] == "resolved"
-        assert e["target"] in ids
-    # V1 edges never carry candidate or reason fields (§10).
-    for e in result["edges"]:
-        assert "candidate" not in e and "reason" not in e
+    assert {DUP1_ID, DUP2_ID} <= ids
+    assert len(result["edges"]) == 1
+    edge = result["edges"][0]
+    assert edge["source_id"] == DUP_CALLER_ID
+    assert edge["state"] == "ambiguous"
+    assert edge["target_id"] is None
+    # V1 edges never carry candidate_ids or reason fields (§10).
+    assert "candidate_ids" not in edge and "reason" not in edge
     # The ambiguity is carried by a diagnostic at the call-site span (§11).
     codes = [d["code"] for d in result["diagnostics"]]
     assert codes == ["ambiguous_reference"]
@@ -265,12 +268,12 @@ def test_bvr12_alias_resolves_to_original_identity() -> None:
         if e["call_site"]["start"]["offset"] == 90
     ]
     assert len(alias_edges) == 1
-    assert alias_edges[0]["source"] == USE_ALIAS_ID
+    assert alias_edges[0]["source_id"] == USE_ALIAS_ID
     assert alias_edges[0]["state"] == "resolved"
-    assert alias_edges[0]["target"] == ORIGINAL_ID
+    assert alias_edges[0]["target_id"] == ORIGINAL_ID
     # No alias symbol or alias-derived ID exists anywhere (§7.2).
     ids = {s["id"] for s in result["symbols"]}
-    assert all(e["target"] in ids for e in result["edges"])
+    assert all(e["target_id"] in ids for e in result["edges"])
 
 
 def test_bvr12_alias_name_queries_match_nothing() -> None:

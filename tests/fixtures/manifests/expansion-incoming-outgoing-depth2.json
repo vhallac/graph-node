@@ -112,9 +112,9 @@
       ],
       "edges": [
         {
-          "source": "0a3dafc0921b7e21f72fe85c61f5d195b10bbd6cca702c02ffa4ac81f098591c",
+          "source_id": "0a3dafc0921b7e21f72fe85c61f5d195b10bbd6cca702c02ffa4ac81f098591c",
           "state": "resolved",
-          "target": "c3db132cbad7138fb24a599bc84147bda2f312c3446074abac178ca96b60a6fd",
+          "target_id": "c3db132cbad7138fb24a599bc84147bda2f312c3446074abac178ca96b60a6fd",
           "call_site": {
             "path": "expansion_directions.py",
             "start": {
@@ -130,9 +130,9 @@
           }
         },
         {
-          "source": "c3db132cbad7138fb24a599bc84147bda2f312c3446074abac178ca96b60a6fd",
+          "source_id": "c3db132cbad7138fb24a599bc84147bda2f312c3446074abac178ca96b60a6fd",
           "state": "resolved",
-          "target": "6cc7b73e0f0bdd5aba1af3b1b710df7b81076216495eed9150f4af8e130d069a",
+          "target_id": "6cc7b73e0f0bdd5aba1af3b1b710df7b81076216495eed9150f4af8e130d069a",
           "call_site": {
             "path": "expansion_directions.py",
             "start": {
@@ -162,7 +162,7 @@
     "deterministic_bytes": {
       "format": "compact-utf8-single-lf",
       "covers": "framed-output",
-      "sha256": "9492c4c5fce62d1e49f41fb6c74c8643b34ad6289c341b5efed4283f9eef7d16"
+      "sha256": "c8750929badea5d2525f5acc6e92fef6dd326c2549823bc5da303bf2706f9a79"
     }
   }
 }

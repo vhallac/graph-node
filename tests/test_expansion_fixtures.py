@@ -81,7 +81,7 @@ SYMBOL_FIELDS = {
     "body_hash",
     "call_sites",
 }
-EDGE_FIELDS = {"source", "state", "target", "call_site"}
+EDGE_FIELDS = {"source_id", "state", "target_id", "call_site"}
 
 
 def _load(path: Path) -> dict:
@@ -103,10 +103,10 @@ def test_sc1_depth_and_cycle_semantics_pinned() -> None:
     assert cases[D2.name]["arguments"]["depth"] == 2
     assert cases[CYCLE.name]["arguments"]["depth"] == 3
     assert cases[BARE.name]["arguments"]["depth"] == 1
-    # Cycle retention: the closing edge is retained with the right target.
+    # Cycle retention: the closing edge is retained with the right target_id.
     cycle_edges = cases[CYCLE.name]["expectation"]["result"]["edges"]
     assert any(
-        e["source"] == C_ID and e["target"] == A_ID for e in cycle_edges
+        e["source_id"] == C_ID and e["target_id"] == A_ID for e in cycle_edges
     )
     # No phase-1 limits: no truncation or cap field exists in any result payload (§3).
     for name, manifest in cases.items():
@@ -207,13 +207,13 @@ def test_bvr2_depth1_is_bidirectional_with_default_echo() -> None:
         "expansion_directions.callee",
     ]
     # Outgoing hub->callee and incoming caller->hub are both retained (§2).
-    edges = {(e["source"], e["target"]) for e in result["edges"]}
+    edges = {(e["source_id"], e["target_id"]) for e in result["edges"]}
     assert edges == {(HUB_ID, CALLEE_ID), (CALLER_ID, HUB_ID)}
     # §9 ordering: symbols sorted by (path, start, ...).
     starts = [s["start"]["offset"] for s in result["symbols"]]
     assert starts == sorted(starts) == [0, 33, 66]
-    # §10 ordering: edges sorted by (source, target, call_site ...).
-    keys = [(e["source"], e["target"], e["call_site"]["start"]["offset"]) for e in result["edges"]]
+    # §10 ordering: edges sorted by (source_id, target_id, call_site ...).
+    keys = [(e["source_id"], e["target_id"], e["call_site"]["start"]["offset"]) for e in result["edges"]]
     assert keys == sorted(keys)
     assert result["status"] == "ok" and result["diagnostics"] == []
 
@@ -240,11 +240,11 @@ def test_bvr2_cycle_retains_edges_without_reemission() -> None:
     # Each symbol once, at shallowest depth reached (0, 1, 2).
     assert len(symbols) == len({s["id"] for s in symbols})
     assert len(result["edges"]) == 3
-    assert {(e["source"], e["target"]) for e in result["edges"]} == {
+    assert {(e["source_id"], e["target_id"]) for e in result["edges"]} == {
         (A_ID, B_ID), (B_ID, C_ID), (C_ID, A_ID),
     }
-    # Every edge is resolved with a string target (§10).
-    assert all(e["state"] == "resolved" and isinstance(e["target"], str)
+    # Every edge is resolved with a string target_id (§10).
+    assert all(e["state"] == "resolved" and isinstance(e["target_id"], str)
                for e in result["edges"])
 
 
@@ -255,7 +255,7 @@ def test_bvr2_recursion_emits_self_edge_once() -> None:
     ]
     assert len(result["edges"]) == 1
     edge = result["edges"][0]
-    assert edge["source"] == RECURSE_ID and edge["target"] == RECURSE_ID
+    assert edge["source_id"] == RECURSE_ID and edge["target_id"] == RECURSE_ID
     assert edge["state"] == "resolved"
     assert edge["call_site"] == {
         "path": "recursion_self.py",
@@ -275,7 +275,7 @@ def test_bvr2_diamond_deduplicates_leaf_at_shallowest_depth() -> None:
     ]
     # leaf is reachable by two paths yet emitted exactly once (§2).
     assert len(symbols) == len({s["id"] for s in symbols})
-    edges = {(e["source"], e["target"]) for e in result["edges"]}
+    edges = {(e["source_id"], e["target_id"]) for e in result["edges"]}
     assert edges == {
         (ROOT_ID, MID_LEFT_ID), (ROOT_ID, MID_RIGHT_ID),
         (MID_LEFT_ID, LEAF_ID), (MID_RIGHT_ID, LEAF_ID),
@@ -315,11 +315,11 @@ def test_bvr3_bare_name_selects_no_winner_and_emits_diagnostic() -> None:
     # edge to outer is retained; outer appears once at shallowest depth (§2).
     assert len(result["edges"]) == 1
     edge = result["edges"][0]
-    assert edge["source"] == HELPER_ID and edge["target"] == OUTER_ID
+    assert edge["source_id"] == HELPER_ID and edge["target_id"] == OUTER_ID
     # The nested candidate has no references and no speculative edge is
     # invented for it (§10).
-    assert all(e["source"] != LOCALS_HELPER_ID for e in result["edges"])
-    assert all(e["target"] != LOCALS_HELPER_ID for e in result["edges"])
+    assert all(e["source_id"] != LOCALS_HELPER_ID for e in result["edges"])
+    assert all(e["target_id"] != LOCALS_HELPER_ID for e in result["edges"])
 
 
 # claim: issue-1-DATA-3/case-components
@@ -393,7 +393,7 @@ def test_data6_no_reemission_or_dropped_cycle_edge() -> None:
     ids = [s["id"] for s in cycle["symbols"]]
     assert len(ids) == len(set(ids)), "cycle symbols must not be re-emitted"
     # The closing cycle edge is retained, not dropped (§2).
-    assert any(e["source"] == C_ID and e["target"] == A_ID for e in cycle["edges"])
+    assert any(e["source_id"] == C_ID and e["target_id"] == A_ID for e in cycle["edges"])
     diamond = _load(DIAMOND)["expectation"]["result"]
     ids = [s["id"] for s in diamond["symbols"]]
     assert len(ids) == len(set(ids)), "diamond symbols must not be re-emitted"

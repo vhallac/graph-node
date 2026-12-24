@@ -303,7 +303,7 @@ def test_bvr7_rfc8785_exact_values_safe_integers_no_whole_result_digest() -> Non
     # No whole-result digest field anywhere in the V1 envelope or records.
     envelope_keys = {"query_version", "schema_version", "tool_version", "query", "status", "symbols", "edges", "diagnostics"}
     symbol_keys = {"id", "qualified_name", "kind", "language", "path", "start", "end", "signature", "body_hash", "call_sites"}
-    edge_keys = {"source", "state", "target", "call_site"}
+    edge_keys = {"source_id", "state", "target_id", "call_site"}
     for result in (RESULT_ONESUITE, RESULT_DECORATED):
         assert set(result) == envelope_keys
         for sym in result["symbols"]:

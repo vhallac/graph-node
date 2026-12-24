@@ -78,9 +78,9 @@
       ],
       "edges": [
         {
-          "source": "85dcd111d51baf03851b942b437102f2e444295af25523e6113f9d0acf6b2613",
+          "source_id": "85dcd111d51baf03851b942b437102f2e444295af25523e6113f9d0acf6b2613",
           "state": "resolved",
-          "target": "f2851c183478e9779591a51b0536d0b71a0bfb2de29ebcdabe656fdf6fbed616",
+          "target_id": "f2851c183478e9779591a51b0536d0b71a0bfb2de29ebcdabe656fdf6fbed616",
           "call_site": {
             "path": "alias_user.py",
             "start": {
@@ -110,7 +110,7 @@
     "deterministic_bytes": {
       "format": "compact-utf8-single-lf",
       "covers": "framed-output",
-      "sha256": "cd59f593845672f67ac444e168e71d2ae3a6b5344d8ea1ab7b6c5b8f3e083bdf"
+      "sha256": "9a33607ef5c640810a9fc000061adc5b6a09a1d29ff971a405684673db6759fa"
     }
   }
 }

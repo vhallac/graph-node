@@ -100,6 +100,15 @@ def test_sc2_every_result_has_exactly_contract_envelope() -> None:
         assert isinstance(result["symbols"], list)
         assert isinstance(result["edges"], list)
         assert isinstance(result["diagnostics"], list)
+        for edge in result["edges"]:
+            # §10: every published edge has the exact V1 shape and a target_id
+            # whose nullability is determined by its resolution state.
+            assert set(edge) == {"source_id", "state", "target_id", "call_site"}
+            assert edge["state"] in {"resolved", "ambiguous", "unresolved", "dynamic"}
+            if edge["state"] == "resolved":
+                assert isinstance(edge["target_id"], str)
+            else:
+                assert edge["target_id"] is None
 
 
 # claim: issue-1-BVR-4/no-caps-no-limits
