@@ -1,0 +1,38 @@
+{
+  "case_id": "diagnostic/usage-unknown-switch-exit2",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/diag_plain.py",
+  "arguments": {
+    "root": "tests/fixtures/sources",
+    "symbol": "target",
+    "depth": 1,
+    "bad_arguments": [
+      "--bad-switch"
+    ]
+  },
+  "expectation": {
+    "kind": "negative",
+    "result": null,
+    "error": {
+      "error": {
+        "kind": "usage",
+        "code": "invalid_argument",
+        "message": "unrecognized argument: --bad-switch"
+      }
+    },
+    "exit": 2,
+    "diagnostics": [],
+    "negative_assertions": [
+      "no stdout is produced: no result document exists for a bad invocation (§6, BVR-20)",
+      "exit is 2, never 0 or 1 (§6)",
+      "the stderr usage error document never appears as a result diagnostic (BVR-18)",
+      "the unknown-switch example matches the contract's --bad-switch usage-error row (§6)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "06d340ef5d619708276e5c661b580212f8e296cf35ec0adf536a1f3d6e3c7144"
+    }
+  }
+}

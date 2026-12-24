@@ -1,0 +1,35 @@
+{
+  "case_id": "diagnostic/operational-root-unreadable-exit1",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/diag_plain.py",
+  "arguments": {
+    "root": "tests/fixtures/sources",
+    "symbol": "target",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "negative",
+    "result": null,
+    "error": {
+      "error": {
+        "kind": "operational",
+        "code": "root_unreadable",
+        "message": "existing root cannot be read"
+      }
+    },
+    "exit": 1,
+    "diagnostics": [],
+    "negative_assertions": [
+      "an existing-but-unreadable root is an operational failure, not a usage error (§6, BVR-20)",
+      "no stdout is produced: no reliable result document is possible (§6)",
+      "exit is 1, never 0 or 2 (§6)",
+      "the stderr operational error document never appears as a result diagnostic (BVR-18)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "877dac710e3360d845dcb66c851ddd099b91583e6a50b48c635489431b28d3ee"
+    }
+  }
+}
