@@ -1,0 +1,84 @@
+{
+  "case_id": "core/direct-call-edge",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/direct_call_edge.py",
+  "arguments": {
+    "root": "tests/fixtures/sources",
+    "symbol": "caller",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources",
+        "symbol": "caller",
+        "depth": 1
+      },
+      "status": "ok",
+      "symbols": [
+        {
+          "id": "99de81a38ab3b9f46208b418556102640691c73c6b84d8f2b9954e1f0e92ae71",
+          "qualified_name": "direct_call_edge.callee",
+          "kind": "function",
+          "language": "python",
+          "path": "direct_call_edge.py",
+          "start": { "row": 0, "col": 0, "offset": 0 },
+          "end": { "row": 1, "col": 12, "offset": 26 },
+          "signature": "def callee():",
+          "body_hash": "486d9affb60dbb0063b03d8e23a6ccf6364ce203dc3a9f56f20e750eb41ecade",
+          "call_sites": [
+            {
+              "path": "direct_call_edge.py",
+              "start": { "row": 5, "col": 11, "offset": 54 },
+              "end": { "row": 5, "col": 19, "offset": 62 }
+            }
+          ]
+        },
+        {
+          "id": "6e66f9e183ec6d0b4d5d7b280bc5a62f1d3021e5026e39b3e533ea722346d9c1",
+          "qualified_name": "direct_call_edge.caller",
+          "kind": "function",
+          "language": "python",
+          "path": "direct_call_edge.py",
+          "start": { "row": 4, "col": 0, "offset": 29 },
+          "end": { "row": 5, "col": 19, "offset": 62 },
+          "signature": "def caller():",
+          "body_hash": "6b0fda6dd8125db55de03d6a2a6d6148ad2b9f05a2826aa6a3ad5993247c209e",
+          "call_sites": []
+        }
+      ],
+      "edges": [
+        {
+          "source": "6e66f9e183ec6d0b4d5d7b280bc5a62f1d3021e5026e39b3e533ea722346d9c1",
+          "state": "resolved",
+          "target": "99de81a38ab3b9f46208b418556102640691c73c6b84d8f2b9954e1f0e92ae71",
+          "call_site": {
+            "path": "direct_call_edge.py",
+            "start": { "row": 5, "col": 11, "offset": 54 },
+            "end": { "row": 5, "col": 19, "offset": 62 }
+          }
+        }
+      ],
+      "diagnostics": []
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [],
+    "negative_assertions": [
+      "no diagnostic is emitted while status is ok (§5: ok iff diagnostics == [])",
+      "no edge or symbol record is emitted for anything beyond the depth-1 callee expansion",
+      "the resolved edge carries no candidate or reason field (§10)",
+      "no non-null target is possible for any state other than resolved (§10)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "9a37f1ee33f7f2d0532a2de25e8f542bede12324d892603133885da8124e3eab"
+    }
+  }
+}
