@@ -1,0 +1,63 @@
+{
+  "case_id": "naming/package-init",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/naming/pkg/__init__.py",
+  "arguments": {
+    "root": "tests/fixtures/sources/naming",
+    "symbol": "pkg_init",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources/naming",
+        "symbol": "pkg_init",
+        "depth": 1
+      },
+      "status": "ok",
+      "symbols": [
+        {
+          "id": "9984a46fc52740d1b68078cf08133c2ce7191d55f7d647c8180730bc6cd845d3",
+          "qualified_name": "pkg.pkg_init",
+          "kind": "function",
+          "language": "python",
+          "path": "pkg/__init__.py",
+          "start": {
+            "row": 0,
+            "col": 0,
+            "offset": 0
+          },
+          "end": {
+            "row": 1,
+            "col": 12,
+            "offset": 28
+          },
+          "signature": "def pkg_init():",
+          "body_hash": "486d9affb60dbb0063b03d8e23a6ccf6364ce203dc3a9f56f20e750eb41ecade",
+          "call_sites": []
+        }
+      ],
+      "edges": [],
+      "diagnostics": []
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [],
+    "negative_assertions": [
+      "the __init__.py module name is the package name pkg, not pkg.__init__ (\u00a77.1)",
+      "the qualified name pkg.pkg_init appends the stem to the package name (\u00a77.1, \u00a77.2)",
+      "status is ok: the queried definition has a canonical name and no problem diagnostic exists (\u00a75)",
+      "no alias, guessed, or path-derived module name appears for the packaged file (BVR-11)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "07329aee31f8b6323082c72b8cfd65ce849ead6b4c21922972f210ab62564756"
+    }
+  }
+}

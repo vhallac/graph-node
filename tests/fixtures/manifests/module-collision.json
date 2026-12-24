@@ -1,0 +1,58 @@
+{
+  "case_id": "naming/module-collision",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/naming/dup.py",
+  "arguments": {
+    "root": "tests/fixtures/sources/naming",
+    "symbol": "dup_target",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources/naming",
+        "symbol": "dup_target",
+        "depth": 1
+      },
+      "status": "unresolved",
+      "symbols": [],
+      "edges": [],
+      "diagnostics": [
+        {
+          "code": "module_name_collision",
+          "message": "canonical module name dup is produced by more than one file: dup.py and dup/__init__.py; no module name is guessed",
+          "path": null,
+          "start": null,
+          "end": null
+        }
+      ]
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [
+      {
+        "code": "module_name_collision",
+        "message": "canonical module name dup is produced by more than one file: dup.py and dup/__init__.py; no module name is guessed",
+        "path": null,
+        "start": null,
+        "end": null
+      }
+    ],
+    "negative_assertions": [
+      "no qualified name is guessed although both dup.py and dup/__init__.py derive the module name dup (\u00a77.3)",
+      "the collision diagnostic names both colliding files in its message (\u00a711)",
+      "status is unresolved, never ambiguous: the collision is a layout problem, not a candidate choice (\u00a75, EXT-2)",
+      "neither colliding file's definitions appear in symbols (\u00a77.3)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "7b19cf2dddb81b48cfb40092365d12922dc66c2b74ba2daf4392431e6ff37f6e"
+    }
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "case_id": "naming/subpackage-module",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/naming/pkg/sub/mod.py",
+  "arguments": {
+    "root": "tests/fixtures/sources/naming",
+    "symbol": "sub_target",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources/naming",
+        "symbol": "sub_target",
+        "depth": 1
+      },
+      "status": "ok",
+      "symbols": [
+        {
+          "id": "66508dbf63e247e109bb66937f456cd217c632282773d5bea6ee2026929863aa",
+          "qualified_name": "pkg.sub.mod.sub_target",
+          "kind": "function",
+          "language": "python",
+          "path": "pkg/sub/mod.py",
+          "start": {
+            "row": 0,
+            "col": 0,
+            "offset": 0
+          },
+          "end": {
+            "row": 1,
+            "col": 12,
+            "offset": 30
+          },
+          "signature": "def sub_target():",
+          "body_hash": "486d9affb60dbb0063b03d8e23a6ccf6364ce203dc3a9f56f20e750eb41ecade",
+          "call_sites": []
+        }
+      ],
+      "edges": [],
+      "diagnostics": []
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [],
+    "negative_assertions": [
+      "the nested package chain derives pkg.sub from the contiguous __init__.py chain (\u00a77.1)",
+      "the qualified name pkg.sub.mod.sub_target matches the concrete contract example (\u00a77.1, \u00a77.2)",
+      "no standalone path-form name pkg.sub.mod appears in place of the package derivation (BVR-11)",
+      "status is ok: the subpackage module has a canonical name (\u00a75)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "deecb89960939d52e0b08031d1444273554dd63616db92430ced1f6c7afd54e9"
+    }
+  }
+}
