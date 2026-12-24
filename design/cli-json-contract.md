@@ -2,7 +2,7 @@
 
 Status: normative for V1. Scope lock: this file freezes approved issue #1 behavior; sections are added by reviewed contract units and must not contradict ADR 001 (Python 3.12+) or ADR 002 (deterministic local Tree-sitter core, separate conservative resolver, read-only sources, no network/credentials/LLM).
 
-Pending sections: edge shape/order, diagnostic location/order detail, deterministic output bytes, RFC 8785 canonical hashing of edges/diagnostics, and version-selection/migration policy (unit-003). Nothing below depends on them.
+The conservative resolver contract is deferred to a later unit; edge resolution states below are normative, resolver semantics pending. Nothing below depends on that pending section.
 
 ## 1. Public query interface
 
@@ -26,7 +26,7 @@ graph-node query --root <directory> <symbol> [--depth <n>]
 - Each symbol appears once in `symbols`, at its shallowest depth reached.
 - Cycles retain their edges in `edges`, but symbols are never re-emitted and traversal never recurses indefinitely.
 - A bare name with multiple definitions returns every candidate in contract symbol order (§9), expands depth from each candidate, selects no winner, and deduplicates at shallowest depth. Ambiguity never selects an arbitrary winner.
-- Expansion results and per-edge resolution states are defined by the conservative resolver contract (§ pending, unit-003); nothing in this section permits textual guessing of targets. Canonical names and symbol IDs are defined in §7–§8.
+- Expansion results are defined by the conservative resolver contract (§ pending, deferred unit); the per-edge resolution states and their output shape are normative in §10. Nothing in this section permits textual guessing of targets. Canonical names and symbol IDs are defined in §7–§8.
 
 ## 3. No phase-1 limits
 
@@ -44,7 +44,7 @@ Every result document is a single JSON object with exactly these top-level field
 - `query` — the query as invoked (root, symbol, depth as resolved).
 - `status` — string enum: `ok`, `unresolved`, `dynamic`, `ambiguous`, or `incomplete`.
 - `symbols` — array of symbol records (shape defined in §8).
-- `edges` — array of edge records (shape defined in § pending, unit-003).
+- `edges` — array of edge records (shape defined in §10).
 - `diagnostics` — array of diagnostic objects (§5).
 
 No other top-level fields are permitted; `truncation` is deferred with limits (§3).
@@ -54,7 +54,7 @@ No other top-level fields are permitted; `truncation` is deferred with limits (�
 - Top-level `status` is the highest-precedence uncertainty present, ordered highest to lowest: `incomplete` (unsupported/syntax-affected files), `ambiguous`, `dynamic`, `unresolved`, `ok`. Detailed causes remain only in `diagnostics` and per-edge states; there is no parallel `problems[]` array.
 - Every diagnostic in a result document is a problem diagnostic. `ok` applies exactly when `diagnostics == []`; `ok` never coexists with a problem diagnostic.
 - Every non-`resolved` edge and every bare-name ambiguity has a corresponding diagnostic.
-- Each diagnostic object carries `code`, `message`, `path`, `start`, and `end` (location semantics detailed in § pending, unit-003). Query-level diagnostics such as `no_matching_definition` and bare-name ambiguity use null location fields; unsupported-file diagnostics use a repository-relative path with null span; syntax and reference diagnostics use a path and source span.
+- Each diagnostic object carries `code`, `message`, `path`, `start`, and `end` (location semantics detailed in §11). Query-level diagnostics such as `no_matching_definition` and bare-name ambiguity use null location fields; unsupported-file diagnostics use a repository-relative path with null span; syntax and reference diagnostics use a path and source span.
 
 ## 6. Result/error decision table
 
@@ -113,7 +113,7 @@ The **Symbol ID** is the lowercase SHA-256 hex digest of the RFC 8785 canonical 
 [language, qualified_name, kind, path, start_position]
 ```
 
-where `path` is the repository-relative definition path and `start_position` is the definition-location start (§8.2). The canonical bytes are the raw RFC 8785 serialization with no added framing LF (§ pending, unit-003); the hashing input is distinct from output framing bytes. Integers in the canonical form stay within RFC 8785's interoperable safe range. No other whole-result digest is introduced by this section.
+where `path` is the repository-relative definition path and `start_position` is the definition-location start (§8.2). The canonical bytes are the raw RFC 8785 serialization with no added framing LF (§13); the hashing input is distinct from output framing bytes. Integers in the canonical form stay within RFC 8785's interoperable safe range. No other whole-result digest is introduced by this section.
 
 ## 8. Symbol records, locations, signatures, and body hashes
 
@@ -151,4 +151,52 @@ The signature is the exact source text from the `def`/`async def` header through
 
 - Symbols are sorted by the tuple `(path, start, qualified_name, kind, id)`; this is the contract symbol order used by bare-name candidate emission (§2).
 - Call sites within a record are sorted by `(path, start, end)`.
-- Any remaining ties between two records with identical sort tuples are broken by comparing the records' RFC 8785 canonical bytes (§ pending, unit-003); canonical-record byte tie-breaks never depend on tool execution order.
+- Any remaining ties between two records with identical sort tuples are broken by comparing the records' RFC 8785 canonical bytes (§13); canonical-record byte tie-breaks never depend on tool execution order.
+
+## 10. Edge records and ordering
+
+- Every analyzed reference that the traversal expands emits exactly one edge record in `edges`. A reference with no emitted edge is a corpus validator failure.
+- Each edge record contains exactly:
+  - `source` — the source symbol's ID (§7.5).
+  - `state` — the per-edge resolution state: `resolved`, `dynamic`, or `unresolved`.
+  - `target` — the target symbol's ID. `target` is a string exactly when `state` is `resolved`; for `dynamic` and `unresolved` edges `target` is `null`.
+  - `call_site` — the reference location object `{ "path", "start", "end" }` with §8.2 location semantics.
+- V1 edge records never carry `candidate` or `reason` fields; a non-`resolved` edge with either field is a contract violation. Uncertainty causes are carried only in `diagnostics` (§5, §11).
+- Edge targets are symbol IDs derived from the contract; no edge target is a guessed textual name, and `dynamic`/`unresolved` edges never acquire a non-null target.
+- Edges are sorted by the tuple `(source, target, call_site.path, call_site.start, call_site.end, state)` with `null` targets sorting before any string target. Ties between edges with identical sort tuples are broken by comparing the edges' RFC 8785 canonical bytes (§13). Ordering never depends on tool execution order.
+
+## 11. Diagnostic detail and ordering
+
+### 11.1 Location forms
+
+- Query-level diagnostics (`no_matching_definition`, bare-name ambiguity): `path`, `start`, and `end` are all `null`.
+- Unsupported-file diagnostics: `path` is the repository-relative file path; `start` and `end` are `null` (no span).
+- Syntax and reference diagnostics: `path` is the repository-relative path and `start`/`end` are the §8.2 source span of the affected construct or reference.
+- Usage and operational error documents (§6) never appear as result diagnostics.
+
+### 11.2 Ordering
+
+- Diagnostics are sorted by the tuple `(path, start, end, code, message)` with `null` locations sorting before any non-null location at the same position in the tuple. Ties between diagnostics with identical sort tuples are broken by comparing their RFC 8785 canonical bytes (§13).
+- Diagnostic ordering never depends on tool execution order.
+
+## 12. Deterministic output bytes
+
+- For identical snapshots, identical arguments, and pinned `tool_version`, output is byte-identical across runs.
+- Output is compact UTF-8 JSON: object keys sorted by Unicode code point; arrays in contract order (§9 symbols/call sites, §10 edges, §11.2 diagnostics); no insignificant whitespace.
+- Output contains no timestamps, no absolute paths (all paths are repository-relative), and no `truncation` or limit metadata (§3).
+- The serialized document ends with exactly one trailing LF (`\n`); there are no other framing bytes.
+
+## 13. Canonical hashing
+
+- The canonical hashing input is the exact result JSON value serialized as raw RFC 8785 canonical bytes: no added framing LF, distinct from the §12 output framing bytes.
+- Integers in the canonical form stay within RFC 8785's interoperable safe range; out-of-range values cannot appear in V1 output.
+- No whole-result digest field is introduced by V1 beyond what explicit sections define (symbol ID §7.5, body hash §8.4); an unspecified extra digest is a contract violation.
+- Output-byte expectations and canonical-hash expectations are validated by separate, independent vectors; neither may be derived from the other.
+
+## 14. Goldens, version selection, and migration
+
+- Golden expectations are normative current-target behavior derived from this contract, not snapshots of implementation output; requiring resolver execution to derive a golden is out of contract.
+- Corpora and cases are selected by explicit `schema_version` and `query_version` values (§4); a version is never ambiguous or implicit.
+- When a later version is introduced, prior-version corpora are preserved unchanged; V1 data is never rewritten by a later version's expectations.
+- Any intended behavior delta is applied only together with: the contract change, the affected goldens changing in the same review, the appropriate version advancing, and a reviewed per-fixture migration manifest listing every intended delta. Behavior not listed in the manifest remains unchanged.
+- Test-only synthetic drafts may exercise these migration and missing-answer guards without publishing a later-version corpus or altering V1 expectations.
