@@ -1,0 +1,115 @@
+{
+  "case_id": "core/uncertainty-dynamic-null-target",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/dynamic_dispatch.py",
+  "arguments": {
+    "root": "tests/fixtures/sources",
+    "symbol": "dynamic_dispatch.dispatcher",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources",
+        "symbol": "dynamic_dispatch.dispatcher",
+        "depth": 1
+      },
+      "status": "dynamic",
+      "symbols": [
+        {
+          "id": "b2f831ef57edf999056ac92c344580278a852673e8dedb0e6541a89778bf0e1b",
+          "qualified_name": "dynamic_dispatch.dispatcher",
+          "kind": "function",
+          "language": "python",
+          "path": "dynamic_dispatch.py",
+          "start": {
+            "row": 4,
+            "col": 0,
+            "offset": 30
+          },
+          "end": {
+            "row": 6,
+            "col": 19,
+            "offset": 88
+          },
+          "signature": "def dispatcher():",
+          "body_hash": "1fb0c3caf1b9c613b03386af6c2d0c98663517d14186a0b50113dc9198b4d58f",
+          "call_sites": []
+        }
+      ],
+      "edges": [
+        {
+          "source": "b2f831ef57edf999056ac92c344580278a852673e8dedb0e6541a89778bf0e1b",
+          "state": "dynamic",
+          "target": null,
+          "call_site": {
+            "path": "dynamic_dispatch.py",
+            "start": {
+              "row": 5,
+              "col": 11,
+              "offset": 59
+            },
+            "end": {
+              "row": 5,
+              "col": 19,
+              "offset": 67
+            }
+          }
+        }
+      ],
+      "diagnostics": [
+        {
+          "code": "dynamic_reference",
+          "message": "reference 'runner' at this call site cannot be resolved statically; the edge records the dynamic state without a target",
+          "path": "dynamic_dispatch.py",
+          "start": {
+            "row": 5,
+            "col": 11,
+            "offset": 59
+          },
+          "end": {
+            "row": 5,
+            "col": 19,
+            "offset": 67
+          }
+        }
+      ]
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [
+      {
+        "code": "dynamic_reference",
+        "message": "reference 'runner' at this call site cannot be resolved statically; the edge records the dynamic state without a target",
+        "path": "dynamic_dispatch.py",
+        "start": {
+          "row": 5,
+          "col": 11,
+          "offset": 59
+        },
+        "end": {
+          "row": 5,
+          "col": 19,
+          "offset": 67
+        }
+      }
+    ],
+    "negative_assertions": [
+      "the dynamic edge carries target null and no candidate or reason field; no guessed textual target exists (§10, BVR-16)",
+      "the dynamic edge has a corresponding dynamic_reference diagnostic at the call-site span (§5, §11)",
+      "status is dynamic, not ok or unresolved, because a dynamic edge is present (§5 precedence)",
+      "no symbol record for handler is emitted: an unresolved dynamic reference adds no target symbol (§2, §10)",
+      "exit is 0 and error is null: a reliable result document, not a usage or operational error (§6, BVR-20)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "62635411795e9cc86c06088d443c508e18db9020938aa54e385a81cd0d6390c9"
+    }
+  }
+}
