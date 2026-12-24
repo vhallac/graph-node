@@ -1,0 +1,62 @@
+{
+  "case_id": "bytes/reorder-after",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/bytes/reorder_pair.py",
+  "arguments": {
+    "root": "tests/fixtures/sources/bytes",
+    "symbol": "bytes.reorder_pair.after",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources/bytes",
+        "symbol": "bytes.reorder_pair.after",
+        "depth": 1
+      },
+      "status": "ok",
+      "symbols": [
+        {
+          "id": "6d5131546db9adcd8bd5c2b83f1d9c2d65004bbf760cd46a37b45e1511bf77cb",
+          "qualified_name": "bytes.reorder_pair.after",
+          "kind": "function",
+          "language": "python",
+          "path": "reorder_pair.py",
+          "start": {
+            "row": 14,
+            "col": 0,
+            "offset": 94
+          },
+          "end": {
+            "row": 17,
+            "col": 12,
+            "offset": 130
+          },
+          "signature": "def after(x):",
+          "body_hash": "30239a616d8ce21fc28cb2ac9538f2160d4d5902d0dfcd3a8352bc3300fa4dfc",
+          "call_sites": []
+        }
+      ],
+      "edges": [],
+      "diagnostics": []
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [],
+    "negative_assertions": [
+      "the identity start is the first decorator @d_b at row 14 col 0 — the reordered decorator list changes the first-decorator line (§8.2)",
+      "reordering decorators requires a rescan and creates no order-independent identity or cache-reuse guarantee; the reordered definition has a different start position and therefore a different symbol ID (§7.4)",
+      "no decorator application appears as a symbol or edge in this corpus (§10: only analyzed references the traversal expands emit edges)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "51169d1cedb065d454031264a2d97363505f1b1fa9b43121bbcc309250916273"
+    }
+  }
+}
