@@ -1,0 +1,55 @@
+{
+  "case_id": "core/textual-lookalike-comment-string",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/textual_lookalike.py",
+  "arguments": {
+    "root": "tests/fixtures/sources",
+    "symbol": "real",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources",
+        "symbol": "real",
+        "depth": 1
+      },
+      "status": "ok",
+      "symbols": [
+        {
+          "id": "5d95cf0118b82a2a621bd21f15e82a304b40bd5ab4d657fffc6ccb56e2c36ae9",
+          "qualified_name": "textual_lookalike.real",
+          "kind": "function",
+          "language": "python",
+          "path": "textual_lookalike.py",
+          "start": { "row": 4, "col": 0, "offset": 32 },
+          "end": { "row": 6, "col": 12, "offset": 79 },
+          "signature": "def real():",
+          "body_hash": "db16ba130c3ec1157a36b11dd2ae50c9668091d9355b0ce81327e979ac25b714",
+          "call_sites": []
+        }
+      ],
+      "edges": [],
+      "diagnostics": []
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [],
+    "negative_assertions": [
+      "the commented function-like text '# def ghost():' emits no symbol record and no edge",
+      "the string literal \"def ghost():\" emits no symbol record and no edge",
+      "no diagnostic is emitted while status is ok (§5: ok iff diagnostics == [])",
+      "no edge record exists anywhere in the result (source text is not a call)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "3f385924063ff7820c2a97a4dcb730ab7e1d1ea19efa750eae101dd8af6cc398"
+    }
+  }
+}
