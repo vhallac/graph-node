@@ -43,7 +43,7 @@ SYMBOL_FIELDS = {
     "body_hash",
     "call_sites",
 }
-EDGE_FIELDS = {"source", "state", "target", "call_site"}
+EDGE_FIELDS = {"source_id", "state", "target_id", "call_site"}
 DIAG_FIELDS = {"code", "message", "path", "start", "end"}
 
 
@@ -71,10 +71,10 @@ def _cs_key(c: dict) -> tuple:
 
 
 def _edge_key(e: dict) -> tuple:
-    """§10 edge tuple with null targets sorting before any string target."""
+    """§10 edge tuple with null target_id values sorting before strings."""
     return (
-        e["source"],
-        _opt(e["target"], str, ""),
+        e["source_id"],
+        _opt(e["target_id"], str, ""),
         e["call_site"]["path"],
         _loc_key(e["call_site"]["start"]),
         _loc_key(e["call_site"]["end"]),
@@ -205,18 +205,18 @@ def test_bvr15_symbol_and_callsite_ordering_total() -> None:
 
 
 # claim: issue-1-BVR-17/edge-null-first-and-ties
-# BVR-17: edges sort by source, target with null first, call-site range,
+# BVR-17: edges sort by source_id, target_id with null first, call-site range,
 # state, then canonical record bytes.
 def test_bvr17_edge_null_first_and_tied_prefix() -> None:
     null_first = _load(MANIFESTS / "ordering-null-first.json")["expectation"]["result"]
     unresolved, resolved = null_first["edges"]
-    assert unresolved["target"] is None and resolved["target"] is not None
-    # null target sorts first even though the resolved call site is earlier
+    assert unresolved["target_id"] is None and resolved["target_id"] is not None
+    # A null target_id sorts first even though the resolved call site is earlier.
     assert _loc_key(unresolved["call_site"]["start"]) > _loc_key(resolved["call_site"]["start"])
     assert [_edge_key(e) for e in null_first["edges"]] == sorted(_edge_key(e) for e in null_first["edges"])
     tied = _load(MANIFESTS / "ordering-tie-callsite.json")["expectation"]["result"]
     e_a, e_b = tied["edges"]
-    assert e_a["source"] == e_b["source"] and e_a["target"] == e_b["target"]
+    assert e_a["source_id"] == e_b["source_id"] and e_a["target_id"] == e_b["target_id"]
     assert _loc_key(e_a["call_site"]["start"]) < _loc_key(e_b["call_site"]["start"])
     assert [_edge_key(e) for e in tied["edges"]] == sorted(_edge_key(e) for e in tied["edges"])
 

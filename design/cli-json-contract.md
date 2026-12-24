@@ -155,15 +155,15 @@ The signature is the exact source text from the `def`/`async def` header through
 
 ## 10. Edge records and ordering
 
-- Every analyzed reference that the traversal expands emits exactly one edge record in `edges`. A reference with no emitted edge is a corpus validator failure.
+- Every analyzed reference emits exactly one edge record in `edges`. A reference with no emitted edge or with more than one emitted edge is a corpus validator failure.
 - Each edge record contains exactly:
-  - `source` — the source symbol's ID (§7.5).
-  - `state` — the per-edge resolution state: `resolved`, `dynamic`, or `unresolved`.
-  - `target` — the target symbol's ID. `target` is a string exactly when `state` is `resolved`; for `dynamic` and `unresolved` edges `target` is `null`.
+  - `source_id` — the source symbol's ID (§7.5).
+  - `state` — the per-edge resolution state: `resolved`, `ambiguous`, `unresolved`, or `dynamic`.
+  - `target_id` — the target symbol's ID. `target_id` is a string exactly when `state` is `resolved`; for `ambiguous`, `unresolved`, and `dynamic` edges `target_id` is `null`.
   - `call_site` — the reference location object `{ "path", "start", "end" }` with §8.2 location semantics.
-- V1 edge records never carry `candidate` or `reason` fields; a non-`resolved` edge with either field is a contract violation. Uncertainty causes are carried only in `diagnostics` (§5, §11).
-- Edge targets are symbol IDs derived from the contract; no edge target is a guessed textual name, and `dynamic`/`unresolved` edges never acquire a non-null target.
-- Edges are sorted by the tuple `(source, target, call_site.path, call_site.start, call_site.end, state)` with `null` targets sorting before any string target. Ties between edges with identical sort tuples are broken by comparing the edges' RFC 8785 canonical bytes (§13). Ordering never depends on tool execution order.
+- V1 edge records never carry `candidate_ids` or `reason` fields; an edge with either field is a contract violation. Uncertainty causes are carried only in `diagnostics` (§5, §11).
+- Edge targets are symbol IDs derived from the contract; no edge target is a guessed textual name. An `ambiguous` edge selects no winner, and `ambiguous`/`unresolved`/`dynamic` edges never acquire a non-null target.
+- Edges are sorted by the tuple `(source_id, target_id, call_site.path, call_site.start, call_site.end, state)` with `null` targets sorting before any string target. Ties between edges with identical sort tuples are broken by comparing the edges' RFC 8785 canonical bytes (§13). Ordering never depends on tool execution order.
 
 ## 11. Diagnostic detail and ordering
 

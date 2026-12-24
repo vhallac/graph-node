@@ -51,7 +51,7 @@ SYMBOL_FIELDS = {
     "body_hash",
     "call_sites",
 }
-EDGE_FIELDS = {"source", "state", "target", "call_site"}
+EDGE_FIELDS = {"source_id", "state", "target_id", "call_site"}
 
 DECO_TARGET_ID = "0246a0fdd44415b34a779225b8024c56d4cec005faf58388b47f951b2d541542"
 INLINE_ID = "5460feb3fc0991c3ef1017486125d2da5c88ecc051cf5aa555f433d176adc9e1"
@@ -359,10 +359,10 @@ def test_bvr15_ids_lowercase_and_ordering_follows_tuples() -> None:
     site_tuples = [(c["path"], c["start"]["offset"], c["end"]["offset"]) for c in sites]
     assert site_tuples == sorted(site_tuples)
     assert [(c["start"]["row"], c["start"]["offset"]) for c in sites] == [(12, 114), (15, 154)]
-    # Edges are sorted by (source, target, call_site path/start/end, state).
+    # Edges are sorted by (source_id, target_id, call_site path/start/end, state).
     edges = deco["edges"]
     edge_tuples = [
-        (e["source"], e["target"], e["call_site"]["path"],
+        (e["source_id"], e["target_id"], e["call_site"]["path"],
          e["call_site"]["start"]["offset"], e["call_site"]["end"]["offset"], e["state"])
         for e in edges
     ]
@@ -394,8 +394,8 @@ def test_data2_record_and_edge_fields_are_complete() -> None:
     for edge in deco["edges"]:
         assert set(edge) == EDGE_FIELDS
         assert edge["state"] == "resolved"
-        assert isinstance(edge["target"], str) and edge["source"] and edge["target"]
-        assert edge["target"] == INLINE_ID and edge["source"] == DECO_TARGET_ID
+        assert isinstance(edge["target_id"], str) and edge["source_id"] and edge["target_id"]
+        assert edge["target_id"] == INLINE_ID and edge["source_id"] == DECO_TARGET_ID
         assert set(edge["call_site"]) == {"path", "start", "end"}
 
 

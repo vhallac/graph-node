@@ -65,7 +65,7 @@ SYMBOL_FIELDS = {
     "body_hash",
     "call_sites",
 }
-EDGE_FIELDS = {"source", "state", "target", "call_site"}
+EDGE_FIELDS = {"source_id", "state", "target_id", "call_site"}
 
 
 def _load(path: Path) -> dict:
@@ -145,7 +145,7 @@ def test_ext4_goldens_stand_without_resolver() -> None:
     manifest = _load(DIRECT_CALL)
     edge = manifest["expectation"]["result"]["edges"][0]
     assert edge["state"] == "resolved"
-    assert edge["target"] == CALLEE_ID
+    assert edge["target_id"] == CALLEE_ID
     # Normative values are literal contract-derived data, not computed mocks:
     # the manifest is static JSON validated in full elsewhere.
     assert manifest["expectation"]["result"]["status"] == "ok"
@@ -153,22 +153,22 @@ def test_ext4_goldens_stand_without_resolver() -> None:
 
 # claim: issue-1-BVR-16/edge-record-shape
 # BVR-16: the analyzed reference emits exactly one V1 edge; the resolved edge
-# has a string target and no candidate/reason fields; a non-resolved edge
-# would carry target null and omit candidate/reason.
+# has a string target_id and no candidate_ids/reason fields; a non-resolved
+# edge carries target_id null and omits candidate_ids/reason.
 def test_bvr16_resolved_edge_shape_and_order() -> None:
     result = _load(DIRECT_CALL)["expectation"]["result"]
     assert len(result["edges"]) == 1
     edge = result["edges"][0]
     assert set(edge) == EDGE_FIELDS
-    assert edge["source"] == CALLER_ID
+    assert edge["source_id"] == CALLER_ID
     assert edge["state"] == "resolved"
-    assert isinstance(edge["target"], str) and edge["target"] == CALLEE_ID
+    assert isinstance(edge["target_id"], str) and edge["target_id"] == CALLEE_ID
     assert edge["call_site"] == {
         "path": "direct_call_edge.py",
         "start": {"row": 5, "col": 11, "offset": 54},
         "end": {"row": 5, "col": 19, "offset": 62},
     }
-    assert "candidate" not in edge and "reason" not in edge
+    assert "candidate_ids" not in edge and "reason" not in edge
 
 
 def test_bvr16_unresolved_case_has_no_edges() -> None:

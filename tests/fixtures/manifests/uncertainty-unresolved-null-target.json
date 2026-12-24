@@ -44,9 +44,9 @@
       ],
       "edges": [
         {
-          "source": "2c48c81083eac8e60fcac82c10e9a52d02bd9a4a70781ed7c410713f499bb0b0",
+          "source_id": "2c48c81083eac8e60fcac82c10e9a52d02bd9a4a70781ed7c410713f499bb0b0",
           "state": "unresolved",
-          "target": null,
+          "target_id": null,
           "call_site": {
             "path": "unresolved_refs.py",
             "start": {
@@ -100,16 +100,16 @@
       }
     ],
     "negative_assertions": [
-      "the unresolved edge carries target null and no candidate or reason field; no guessed textual target exists (§10, BVR-16)",
+      "the unresolved edge carries target_id null and no candidate_ids or reason field; no guessed textual target_id exists (§10, BVR-16)",
       "the unresolved edge has a corresponding unresolved_reference diagnostic at the call-site span (§5, §11)",
       "status is unresolved, not ok, because a problem diagnostic is present (§5)",
-      "the missing reference never acquires a speculative or textual target (EXT-2, §10)",
+      "the missing reference never acquires a speculative or textual target_id (EXT-2, §10)",
       "exit is 0 and error is null: a reliable result document (§6, BVR-20)"
     ],
     "deterministic_bytes": {
       "format": "compact-utf8-single-lf",
       "covers": "framed-output",
-      "sha256": "c886972b0b3ddea4f7a003dc19a50474671660e493a2375d73f0b25ef556bd95"
+      "sha256": "25582fc44ff674a041a1d791263c7dc1367ff8b146778992bc79a3fdaad4eab2"
     }
   }
 }

@@ -91,9 +91,9 @@
       ],
       "edges": [
         {
-          "source": "0246a0fdd44415b34a779225b8024c56d4cec005faf58388b47f951b2d541542",
+          "source_id": "0246a0fdd44415b34a779225b8024c56d4cec005faf58388b47f951b2d541542",
           "state": "resolved",
-          "target": "5460feb3fc0991c3ef1017486125d2da5c88ecc051cf5aa555f433d176adc9e1",
+          "target_id": "5460feb3fc0991c3ef1017486125d2da5c88ecc051cf5aa555f433d176adc9e1",
           "call_site": {
             "path": "decorated.py",
             "start": {
@@ -109,9 +109,9 @@
           }
         },
         {
-          "source": "0246a0fdd44415b34a779225b8024c56d4cec005faf58388b47f951b2d541542",
+          "source_id": "0246a0fdd44415b34a779225b8024c56d4cec005faf58388b47f951b2d541542",
           "state": "resolved",
-          "target": "5460feb3fc0991c3ef1017486125d2da5c88ecc051cf5aa555f433d176adc9e1",
+          "target_id": "5460feb3fc0991c3ef1017486125d2da5c88ecc051cf5aa555f433d176adc9e1",
           "call_site": {
             "path": "decorated.py",
             "start": {
@@ -141,7 +141,7 @@
     "deterministic_bytes": {
       "format": "compact-utf8-single-lf",
       "covers": "framed-output",
-      "sha256": "9882b2f60838293142169f6d1055571eed769bc990a815839c718372beac1148"
+      "sha256": "52f66a89f9279e1d2132867c8c9e53bbb5cbc317f52ae257a837c67858b2b135"
     }
   }
 }

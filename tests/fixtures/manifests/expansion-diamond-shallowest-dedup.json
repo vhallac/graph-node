@@ -159,9 +159,9 @@
       ],
       "edges": [
         {
-          "source": "4bf77c2e4764721fae2771c01a5efd18a3d3b2254573f04f1081fb22ef242bde",
+          "source_id": "4bf77c2e4764721fae2771c01a5efd18a3d3b2254573f04f1081fb22ef242bde",
           "state": "resolved",
-          "target": "97765b0354ddc108f6f44d23390d8060b0533efde4f118735a1336752cbe50ff",
+          "target_id": "97765b0354ddc108f6f44d23390d8060b0533efde4f118735a1336752cbe50ff",
           "call_site": {
             "path": "diamond_dedup.py",
             "start": {
@@ -177,9 +177,9 @@
           }
         },
         {
-          "source": "4bf77c2e4764721fae2771c01a5efd18a3d3b2254573f04f1081fb22ef242bde",
+          "source_id": "4bf77c2e4764721fae2771c01a5efd18a3d3b2254573f04f1081fb22ef242bde",
           "state": "resolved",
-          "target": "ea450764bd366be1853c4efa413d40061c1c5b9beaf8ed7ab63671b7c7e0f51c",
+          "target_id": "ea450764bd366be1853c4efa413d40061c1c5b9beaf8ed7ab63671b7c7e0f51c",
           "call_site": {
             "path": "diamond_dedup.py",
             "start": {
@@ -195,9 +195,9 @@
           }
         },
         {
-          "source": "97765b0354ddc108f6f44d23390d8060b0533efde4f118735a1336752cbe50ff",
+          "source_id": "97765b0354ddc108f6f44d23390d8060b0533efde4f118735a1336752cbe50ff",
           "state": "resolved",
-          "target": "91a617d7782958dceda1cef4b7a36073958d619e67f74e835b98b8394f74e181",
+          "target_id": "91a617d7782958dceda1cef4b7a36073958d619e67f74e835b98b8394f74e181",
           "call_site": {
             "path": "diamond_dedup.py",
             "start": {
@@ -213,9 +213,9 @@
           }
         },
         {
-          "source": "ea450764bd366be1853c4efa413d40061c1c5b9beaf8ed7ab63671b7c7e0f51c",
+          "source_id": "ea450764bd366be1853c4efa413d40061c1c5b9beaf8ed7ab63671b7c7e0f51c",
           "state": "resolved",
-          "target": "91a617d7782958dceda1cef4b7a36073958d619e67f74e835b98b8394f74e181",
+          "target_id": "91a617d7782958dceda1cef4b7a36073958d619e67f74e835b98b8394f74e181",
           "call_site": {
             "path": "diamond_dedup.py",
             "start": {
@@ -245,7 +245,7 @@
     "deterministic_bytes": {
       "format": "compact-utf8-single-lf",
       "covers": "framed-output",
-      "sha256": "e057e58a91c5a0617a5a17e16f8ba60a8324e527f606e6645e5e9e09de12aef9"
+      "sha256": "962903dd256e739567ea3ced14a1acd5b49b07ccb83b8935a49fac158cd25d1e"
     }
   }
 }
