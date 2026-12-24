@@ -1,0 +1,18 @@
+{
+  "case_id": "synthetic/missing-version",
+  "source": "tests/fixtures/sources/direct_call_minimal.py",
+  "arguments": {"root": "tests/fixtures/sources", "symbol": "caller", "depth": 1},
+  "expectation": {
+    "kind": "golden",
+    "result": null,
+    "error": {"kind": "usage"},
+    "exit": 2,
+    "diagnostics": [],
+    "negative_assertions": ["usage error emits no stdout"],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  }
+}
