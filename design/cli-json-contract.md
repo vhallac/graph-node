@@ -2,7 +2,7 @@
 
 Status: normative for V1. Scope lock: this file freezes approved issue #1 behavior; sections are added by reviewed contract units and must not contradict ADR 001 (Python 3.12+) or ADR 002 (deterministic local Tree-sitter core, separate conservative resolver, read-only sources, no network/credentials/LLM).
 
-Pending sections: identity, canonical naming, records, locations, signatures, body hashes, symbol IDs, and ordering rules (unit-002); edge shape/order, diagnostic location/order detail, deterministic output bytes, RFC 8785 canonical hashing, and version-selection/migration policy (unit-003). Nothing below depends on them.
+Pending sections: edge shape/order, diagnostic location/order detail, deterministic output bytes, RFC 8785 canonical hashing of edges/diagnostics, and version-selection/migration policy (unit-003). Nothing below depends on them.
 
 ## 1. Public query interface
 
@@ -25,8 +25,8 @@ graph-node query --root <directory> <symbol> [--depth <n>]
 - Default depth is `1`; `--depth <n>` counts traversal steps over outgoing and incoming edges combined (bidirectional traversal).
 - Each symbol appears once in `symbols`, at its shallowest depth reached.
 - Cycles retain their edges in `edges`, but symbols are never re-emitted and traversal never recurses indefinitely.
-- A bare name with multiple definitions returns every candidate in contract symbol order, expands depth from each candidate, selects no winner, and deduplicates at shallowest depth. Ambiguity never selects an arbitrary winner.
-- Expansion results and per-edge resolution states are defined by the conservative resolver contract (§ pending, unit-002/003); nothing in this section permits textual guessing of targets.
+- A bare name with multiple definitions returns every candidate in contract symbol order (§9), expands depth from each candidate, selects no winner, and deduplicates at shallowest depth. Ambiguity never selects an arbitrary winner.
+- Expansion results and per-edge resolution states are defined by the conservative resolver contract (§ pending, unit-003); nothing in this section permits textual guessing of targets. Canonical names and symbol IDs are defined in §7–§8.
 
 ## 3. No phase-1 limits
 
@@ -43,7 +43,7 @@ Every result document is a single JSON object with exactly these top-level field
 - `tool_version` — the package semantic version string (source: package version, currently `0.1.0`).
 - `query` — the query as invoked (root, symbol, depth as resolved).
 - `status` — string enum: `ok`, `unresolved`, `dynamic`, `ambiguous`, or `incomplete`.
-- `symbols` — array of symbol records (shape defined in § pending, unit-002).
+- `symbols` — array of symbol records (shape defined in §8).
 - `edges` — array of edge records (shape defined in § pending, unit-003).
 - `diagnostics` — array of diagnostic objects (§5).
 
@@ -71,3 +71,84 @@ A _reliable result document_ means the global invocation completed and emitted c
 If a no-match condition coincides with unsupported/syntax-affected files or another uncertainty, the empty graph and `no_matching_definition` diagnostic remain, but top-level `status` follows the §5 precedence.
 
 Usage and operational errors are structured stderr error documents, not result diagnostics.
+
+## 7. Identity and canonical naming
+
+### 7.1 Canonical module names
+
+Canonical module names are derived before qualified names.
+
+- **Regular package:** begin at the source file's parent directory and ascend through the contiguous chain of directories containing `__init__.py`, then join the directory names from outermost to innermost with `.`. `__init__.py` itself names its package; any other module appends its stem to that package name. Examples:
+  - `pkg/__init__.py` → `pkg`
+  - `pkg/mod.py` → `pkg.mod`
+  - `pkg/sub/__init__.py` → `pkg.sub`
+  - `pkg/sub/mod.py` → `pkg.sub.mod`
+- **Standalone/non-package module:** the module name is the root-relative path without the `.py` suffix, with `/` changed to `.`. Example: `tools/script.py` → `tools.script`.
+- A broken parent chain beneath a regular-package root (a missing `__init__.py` inside an otherwise packaged chain) is a namespace/unsupported layout, not a standalone module.
+
+### 7.2 Qualified names
+
+The qualified name is the definition's lexical path appended to its canonical module name with `.` separators. Nested scopes join with `.`, except local functions, which use the literal `<locals>` segment. Examples:
+
+- class `C` with method `m` in `pkg/mod.py` → `pkg.mod.C.m`
+- function `outer` with local function `inner` → `pkg.mod.outer.<locals>.inner`
+
+### 7.3 Aliases and unsupported layouts
+
+- Aliases keep the original identity: `from pkg.mod import original as alias` refers to `pkg.mod.original`; no alias symbol or symbol ID is ever created for the alias name.
+- Namespace packages, module-name collisions, and otherwise unsupported package layouts are `unresolved` with diagnostics rather than guessed names.
+
+### 7.4 Symbol identity
+
+- Identity is **snapshot-scoped** and derived only from `language`, `qualified_name`, `kind`, the repository-relative definition path, and the definition start position (§8.2).
+- Identity is guaranteed only for an identical source snapshot and pinned tool versions. Edit-stable identity may be introduced later as a versioned change.
+- Signature and source-body hash are attributes of a record, not components of identity.
+- Reordering decorators requires a rescan; no order-independent identity or cache-reuse guarantee exists.
+
+### 7.5 Symbol ID
+
+The **Symbol ID** is the lowercase SHA-256 hex digest of the RFC 8785 canonical JSON serialization of the exact array:
+
+```
+[language, qualified_name, kind, path, start_position]
+```
+
+where `path` is the repository-relative definition path and `start_position` is the definition-location start (§8.2). The canonical bytes are the raw RFC 8785 serialization with no added framing LF (§ pending, unit-003); the hashing input is distinct from output framing bytes. Integers in the canonical form stay within RFC 8785's interoperable safe range. No other whole-result digest is introduced by this section.
+
+## 8. Symbol records, locations, signatures, and body hashes
+
+### 8.1 Record fields
+
+Each symbol record contains exactly:
+
+- `id` — the symbol ID (§7.5).
+- `qualified_name` — per §7.2.
+- `kind` — the definition kind (for example `function`, `method`, `class`), as emitted by the pinned Tree-sitter mapping.
+- `language` — the source language identifier (per ADR 002's Python support in phase 1).
+- `path` — the repository-relative definition path.
+- `start` / `end` — the definition location span (§8.2).
+- `signature` — per §8.3.
+- `body_hash` — per §8.4.
+- `call_sites` — ordered per §9.
+
+### 8.2 Locations
+
+- Rows are zero-based; columns and byte offsets are UTF-8 byte positions; spans are start-inclusive, end-exclusive.
+- The definition location **starts at the first decorator** when decorators are present, otherwise at the `def`/`async def` keyword, and **ends at the pinned Tree-sitter `block` node's end**.
+- The identity `start_position` (§7.4, §7.5) is that definition-location start.
+
+### 8.3 Signature
+
+The signature is the exact source text from the `def`/`async def` header through its colon, with no normalization.
+
+### 8.4 Body hash
+
+- `body_hash` is the SHA-256 hex digest of the exact source slice `[block.start_byte, block.end_byte)` of the pinned Tree-sitter `block` node, with no normalization.
+- Bytes inside that slice — including any indentation, comments, blank lines, or one-line-suite bytes belonging to the node — are hashed exactly.
+- Decorators, the header, and bytes outside the node slice are excluded.
+
+## 9. Symbol and call-site ordering
+
+- Symbols are sorted by the tuple `(path, start, qualified_name, kind, id)`; this is the contract symbol order used by bare-name candidate emission (§2).
+- Call sites within a record are sorted by `(path, start, end)`.
+- Any remaining ties between two records with identical sort tuples are broken by comparing the records' RFC 8785 canonical bytes (§ pending, unit-003); canonical-record byte tie-breaks never depend on tool execution order.
