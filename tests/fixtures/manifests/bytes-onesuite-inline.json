@@ -1,0 +1,62 @@
+{
+  "case_id": "bytes/onesuite-inline",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/bytes/onesuite.py",
+  "arguments": {
+    "root": "tests/fixtures/sources/bytes",
+    "symbol": "bytes.onesuite.inline",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources/bytes",
+        "symbol": "bytes.onesuite.inline",
+        "depth": 1
+      },
+      "status": "ok",
+      "symbols": [
+        {
+          "id": "1464a33d586c7b96027a2450650718beb693d3aaf4eb3af85ceebae2d0403a53",
+          "qualified_name": "bytes.onesuite.inline",
+          "kind": "function",
+          "language": "python",
+          "path": "onesuite.py",
+          "start": {
+            "row": 0,
+            "col": 0,
+            "offset": 0
+          },
+          "end": {
+            "row": 1,
+            "col": 12,
+            "offset": 26
+          },
+          "signature": "def inline():",
+          "body_hash": "ea66986c22b11851d150829053c4b9d8d62c55a8c68d3d2aaff3b45526527579",
+          "call_sites": []
+        }
+      ],
+      "edges": [],
+      "diagnostics": []
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [],
+    "negative_assertions": [
+      "the one-line suite block node covers exactly return 7; the leading indentation of the first line is outside the block slice (§8.4)",
+      "the signature carries the header through its colon and no suite bytes (§8.3)",
+      "the block node ends at the definition end; no out-of-block byte is hashed (§8.2, §8.4)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "34a42b515be9fd9f271eebe1b73a10a46f90891b92ca2e10b07715b050de4365"
+    }
+  }
+}

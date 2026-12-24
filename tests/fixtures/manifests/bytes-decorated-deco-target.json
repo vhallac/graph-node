@@ -1,0 +1,147 @@
+{
+  "case_id": "bytes/decorated-deco-target",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/bytes/decorated.py",
+  "arguments": {
+    "root": "tests/fixtures/sources/bytes",
+    "symbol": "bytes.decorated.deco_target",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources/bytes",
+        "symbol": "bytes.decorated.deco_target",
+        "depth": 1
+      },
+      "status": "ok",
+      "symbols": [
+        {
+          "id": "0246a0fdd44415b34a779225b8024c56d4cec005faf58388b47f951b2d541542",
+          "qualified_name": "bytes.decorated.deco_target",
+          "kind": "function",
+          "language": "python",
+          "path": "decorated.py",
+          "start": {
+            "row": 8,
+            "col": 0,
+            "offset": 54
+          },
+          "end": {
+            "row": 17,
+            "col": 16,
+            "offset": 181
+          },
+          "signature": "def deco_target(x):",
+          "body_hash": "6f0848c39d18e9e91b6e3b2fbe92c8a1083bfe3365eaa5fca2c053b38e6a33f1",
+          "call_sites": []
+        },
+        {
+          "id": "5460feb3fc0991c3ef1017486125d2da5c88ecc051cf5aa555f433d176adc9e1",
+          "qualified_name": "bytes.decorated.inline",
+          "kind": "function",
+          "language": "python",
+          "path": "decorated.py",
+          "start": {
+            "row": 20,
+            "col": 0,
+            "offset": 184
+          },
+          "end": {
+            "row": 21,
+            "col": 12,
+            "offset": 211
+          },
+          "signature": "def inline(v):",
+          "body_hash": "69ae12acafce95bfff3ecb1de14b74afd5736b0fef2c573c9d61941c4b794eee",
+          "call_sites": [
+            {
+              "path": "decorated.py",
+              "start": {
+                "row": 12,
+                "col": 8,
+                "offset": 114
+              },
+              "end": {
+                "row": 12,
+                "col": 17,
+                "offset": 123
+              }
+            },
+            {
+              "path": "decorated.py",
+              "start": {
+                "row": 15,
+                "col": 8,
+                "offset": 154
+              },
+              "end": {
+                "row": 15,
+                "col": 17,
+                "offset": 163
+              }
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "source": "0246a0fdd44415b34a779225b8024c56d4cec005faf58388b47f951b2d541542",
+          "state": "resolved",
+          "target": "5460feb3fc0991c3ef1017486125d2da5c88ecc051cf5aa555f433d176adc9e1",
+          "call_site": {
+            "path": "decorated.py",
+            "start": {
+              "row": 12,
+              "col": 8,
+              "offset": 114
+            },
+            "end": {
+              "row": 12,
+              "col": 17,
+              "offset": 123
+            }
+          }
+        },
+        {
+          "source": "0246a0fdd44415b34a779225b8024c56d4cec005faf58388b47f951b2d541542",
+          "state": "resolved",
+          "target": "5460feb3fc0991c3ef1017486125d2da5c88ecc051cf5aa555f433d176adc9e1",
+          "call_site": {
+            "path": "decorated.py",
+            "start": {
+              "row": 15,
+              "col": 8,
+              "offset": 154
+            },
+            "end": {
+              "row": 15,
+              "col": 17,
+              "offset": 163
+            }
+          }
+        }
+      ],
+      "diagnostics": []
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [],
+    "negative_assertions": [
+      "the identity start is the first decorator @d_a at row 8 col 0, not the def keyword (§8.2)",
+      "the leading in-suite comment sits inside the definition span but outside the block slice, so its bytes are excluded from body_hash (§8.2, §8.4)",
+      "the ID input is exactly the five approved identity fields; signature and body_hash are record attributes, not identity components (§7.4, §7.5)",
+      "the two call sites and the two edges are ordered by (path, start, end), never by execution order (§9, §10)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "9882b2f60838293142169f6d1055571eed769bc990a815839c718372beac1148"
+    }
+  }
+}
