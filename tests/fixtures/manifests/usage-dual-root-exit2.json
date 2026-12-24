@@ -1,0 +1,35 @@
+{
+  "case_id": "diagnostic/usage-dual-root-exit2",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/diag_plain.py",
+  "arguments": {
+    "root": "tests/fixtures/sources",
+    "root_flag": "-C",
+    "symbol": "target",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "negative",
+    "result": null,
+    "error": {
+      "error": {
+        "kind": "usage",
+        "code": "conflicting_arguments",
+        "message": "--root and -C cannot both be supplied"
+      }
+    },
+    "exit": 2,
+    "diagnostics": [],
+    "negative_assertions": [
+      "supplying both --root and -C is a usage error even though each flag alone is valid (§1, BVR-1)",
+      "no stdout is produced and exit is 2 (§6, BVR-20)",
+      "the stderr usage error document never appears as a result diagnostic (BVR-18)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "7d73840b49266c9a3cd4b88f43fb5cba8661168c075bad38eb79107c7c03840b"
+    }
+  }
+}

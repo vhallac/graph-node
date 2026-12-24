@@ -1,0 +1,89 @@
+{
+  "case_id": "diagnostic/mixed-incomplete-no-match",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/syntax_broken.py",
+  "arguments": {
+    "root": "tests/fixtures/sources",
+    "symbol": "definitely_missing",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources",
+        "symbol": "definitely_missing",
+        "depth": 1
+      },
+      "status": "incomplete",
+      "symbols": [],
+      "edges": [],
+      "diagnostics": [
+        {
+          "code": "no_matching_definition",
+          "message": "no definition matches query symbol 'definitely_missing'",
+          "path": null,
+          "start": null,
+          "end": null
+        },
+        {
+          "code": "syntax_error",
+          "message": "syntax error in syntax_broken.py",
+          "path": "syntax_broken.py",
+          "start": {
+            "row": 0,
+            "col": 4,
+            "offset": 4
+          },
+          "end": {
+            "row": 0,
+            "col": 5,
+            "offset": 5
+          }
+        }
+      ]
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [
+      {
+        "code": "no_matching_definition",
+        "message": "no definition matches query symbol 'definitely_missing'",
+        "path": null,
+        "start": null,
+        "end": null
+      },
+      {
+        "code": "syntax_error",
+        "message": "syntax error in syntax_broken.py",
+        "path": "syntax_broken.py",
+        "start": {
+          "row": 0,
+          "col": 4,
+          "offset": 4
+        },
+        "end": {
+          "row": 0,
+          "col": 5,
+          "offset": 5
+        }
+      }
+    ],
+    "negative_assertions": [
+      "symbols and edges are empty while the query matches no definition (§6)",
+      "top-level status is incomplete, not unresolved: incomplete outranks unresolved (§5, BVR-9)",
+      "the empty graph and the no_matching_definition diagnostic remain despite the higher-precedence status (§6)",
+      "diagnostics are ordered null-location query-level first, then the source-span syntax diagnostic (§11.2)",
+      "exit is 0: a result document is still produced (§6, BVR-20)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "66b7307135996998ec77d0397416973d1188a59e866257a73f7b2f784b266ede"
+    }
+  }
+}
