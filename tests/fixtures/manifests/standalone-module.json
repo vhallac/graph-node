@@ -1,0 +1,63 @@
+{
+  "case_id": "naming/standalone-module",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/naming/tools/script.py",
+  "arguments": {
+    "root": "tests/fixtures/sources/naming",
+    "symbol": "script_target",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources/naming",
+        "symbol": "script_target",
+        "depth": 1
+      },
+      "status": "ok",
+      "symbols": [
+        {
+          "id": "d9ff99e88a3ae9145ac31c9e843a324da91ef0cdd74bc70acb1d3e942ef027b7",
+          "qualified_name": "tools.script.script_target",
+          "kind": "function",
+          "language": "python",
+          "path": "tools/script.py",
+          "start": {
+            "row": 0,
+            "col": 0,
+            "offset": 0
+          },
+          "end": {
+            "row": 1,
+            "col": 12,
+            "offset": 33
+          },
+          "signature": "def script_target():",
+          "body_hash": "486d9affb60dbb0063b03d8e23a6ccf6364ce203dc3a9f56f20e750eb41ecade",
+          "call_sites": []
+        }
+      ],
+      "edges": [],
+      "diagnostics": []
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [],
+    "negative_assertions": [
+      "the module name is the root-relative path with slashes changed to dots: tools.script (\u00a77.1)",
+      "the qualified name tools.script.script_target matches the concrete contract example (\u00a77.1, \u00a77.2)",
+      "no package derivation is applied: tools has no __init__.py anywhere in scope (BVR-11)",
+      "status is ok: the standalone module has a canonical name (\u00a75)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "cac7d05217a7a5a492d5f3ceb6c27044c6504241e2ed61832e36e99252c55e3e"
+    }
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "case_id": "naming/method-qualified",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/naming/pkg/mod.py",
+  "arguments": {
+    "root": "tests/fixtures/sources/naming",
+    "symbol": "pkg.mod.C.m",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources/naming",
+        "symbol": "pkg.mod.C.m",
+        "depth": 1
+      },
+      "status": "ok",
+      "symbols": [
+        {
+          "id": "650ba9e85921db0afc47a97d6d3c9bd2a1843fed7c14c5c8193974ca67c35bad",
+          "qualified_name": "pkg.mod.C.m",
+          "kind": "method",
+          "language": "python",
+          "path": "pkg/mod.py",
+          "start": {
+            "row": 1,
+            "col": 4,
+            "offset": 13
+          },
+          "end": {
+            "row": 2,
+            "col": 16,
+            "offset": 42
+          },
+          "signature": "def m(self):",
+          "body_hash": "486d9affb60dbb0063b03d8e23a6ccf6364ce203dc3a9f56f20e750eb41ecade",
+          "call_sites": []
+        }
+      ],
+      "edges": [],
+      "diagnostics": []
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [],
+    "negative_assertions": [
+      "the qualified name is exactly pkg.mod.C.m: lexical scopes join with dots on the canonical module name (\u00a77.2)",
+      "the record kind is method, not function (\u00a78.1 kind mapping)",
+      "no cross-class collapse: the method carries its containing class segment C (BVR-12)",
+      "the identity start is the def keyword at row 1 col 4 with no decorator present (\u00a78.2)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "b7b7d1b427d6b8e8f8197293c121f3cdb82201368f47627a2834354be996b1d0"
+    }
+  }
+}
