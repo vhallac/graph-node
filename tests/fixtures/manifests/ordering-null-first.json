@@ -1,0 +1,152 @@
+{
+  "case_id": "ordering/null-first-edge-target",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/ordering/null_first.py",
+  "arguments": {
+    "root": "tests/fixtures/sources/ordering",
+    "symbol": "null_first.anchor",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources/ordering",
+        "symbol": "null_first.anchor",
+        "depth": 1
+      },
+      "status": "unresolved",
+      "symbols": [
+        {
+          "id": "706f559c8697dcc0023f9fc31b18c38e5f5cef921d56a5d1b63e1603debd6b1c",
+          "qualified_name": "ordering.null_first.anchor",
+          "kind": "function",
+          "language": "python",
+          "path": "null_first.py",
+          "start": {
+            "row": 0,
+            "col": 0,
+            "offset": 0
+          },
+          "end": {
+            "row": 1,
+            "col": 29,
+            "offset": 43
+          },
+          "signature": "def anchor():",
+          "body_hash": "b896d06fe1ab1839824213974d146897ca9d4bc6d54aebef6a8d49cc0f859f14",
+          "call_sites": []
+        },
+        {
+          "id": "1f248d74eea9f96c8426e78a1940775a2b04baaae4bcfafb4ad80e2f6ede43d5",
+          "qualified_name": "ordering.null_first.winner",
+          "kind": "function",
+          "language": "python",
+          "path": "null_first.py",
+          "start": {
+            "row": 3,
+            "col": 0,
+            "offset": 45
+          },
+          "end": {
+            "row": 4,
+            "col": 12,
+            "offset": 71
+          },
+          "signature": "def winner():",
+          "body_hash": "486d9affb60dbb0063b03d8e23a6ccf6364ce203dc3a9f56f20e750eb41ecade",
+          "call_sites": [
+            {
+              "start": {
+                "row": 1,
+                "col": 11,
+                "offset": 25
+              },
+              "end": {
+                "row": 1,
+                "col": 19,
+                "offset": 33
+              },
+              "path": "null_first.py"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "source": "706f559c8697dcc0023f9fc31b18c38e5f5cef921d56a5d1b63e1603debd6b1c",
+          "state": "unresolved",
+          "target": null,
+          "call_site": {
+            "path": "null_first.py",
+            "start": {
+              "row": 1,
+              "col": 22,
+              "offset": 36
+            },
+            "end": {
+              "row": 1,
+              "col": 29,
+              "offset": 43
+            }
+          }
+        },
+        {
+          "source": "706f559c8697dcc0023f9fc31b18c38e5f5cef921d56a5d1b63e1603debd6b1c",
+          "state": "resolved",
+          "target": "1f248d74eea9f96c8426e78a1940775a2b04baaae4bcfafb4ad80e2f6ede43d5",
+          "call_site": {
+            "path": "null_first.py",
+            "start": {
+              "row": 1,
+              "col": 11,
+              "offset": 25
+            },
+            "end": {
+              "row": 1,
+              "col": 19,
+              "offset": 33
+            }
+          }
+        }
+      ],
+      "diagnostics": [
+        {
+          "code": "unresolved_reference",
+          "message": "reference 'ghost' at this call site matches no definition; the edge records the unresolved state without a target",
+          "path": "null_first.py",
+          "start": {
+            "row": 1,
+            "col": 22,
+            "offset": 36
+          },
+          "end": {
+            "row": 1,
+            "col": 29,
+            "offset": 43
+          }
+        }
+      ]
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [],
+    "negative_assertions": [
+      "the unresolved edge with a null target sorts before the resolved edge with a string target even though its call site is later in the file (§10)",
+      "the null-target edge carries no candidate or reason field and never acquires a textual target (§10, BVR-16)",
+      "status is unresolved: the highest-precedence uncertainty present is the unresolved reference (§5)",
+      "the unresolved edge has a corresponding unresolved_reference diagnostic at the call-site span (§5, §11)",
+      "symbols sort by (path, start, qualified_name, kind, id): anchor precedes winner (§9)",
+      "byte-identical output across repeated identical invocations is a runtime concern executed downstream; this vector pins the derived bytes (§12)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "400990cade6d0b360c571ce74268c7ad062c41ad9ea39c5692e32ae2ecf1d154"
+    }
+  }
+}
