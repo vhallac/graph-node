@@ -1,0 +1,185 @@
+{
+  "case_id": "ambiguity/method-bare-call-site-both-candidates",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/method_calls.py",
+  "arguments": {
+    "root": "tests/fixtures/sources",
+    "symbol": "method_calls.caller",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources",
+        "symbol": "method_calls.caller",
+        "depth": 1
+      },
+      "status": "ambiguous",
+      "symbols": [
+        {
+          "id": "5a0e24d5160c56ad8656b463363131d34dbf8ce132f3fbce9fc684982f46fb83",
+          "qualified_name": "method_calls.Alpha.run",
+          "kind": "method",
+          "language": "python",
+          "path": "method_calls.py",
+          "start": {
+            "row": 1,
+            "col": 4,
+            "offset": 17
+          },
+          "end": {
+            "row": 2,
+            "col": 16,
+            "offset": 48
+          },
+          "signature": "def run(self):",
+          "body_hash": "486d9affb60dbb0063b03d8e23a6ccf6364ce203dc3a9f56f20e750eb41ecade",
+          "call_sites": [
+            {
+              "path": "method_calls.py",
+              "start": {
+                "row": 11,
+                "col": 11,
+                "offset": 126
+              },
+              "end": {
+                "row": 11,
+                "col": 16,
+                "offset": 131
+              }
+            }
+          ]
+        },
+        {
+          "id": "9fc266fe59ee1ac706a7df5e5968bbfc886fa8b23a03e36c6fe87c52f72a32bc",
+          "qualified_name": "method_calls.Beta.run",
+          "kind": "method",
+          "language": "python",
+          "path": "method_calls.py",
+          "start": {
+            "row": 6,
+            "col": 4,
+            "offset": 67
+          },
+          "end": {
+            "row": 7,
+            "col": 16,
+            "offset": 98
+          },
+          "signature": "def run(self):",
+          "body_hash": "8373f7e086bb27784827ef8f2f4ae118e05d58b67f513f82c2316dc57b0d896c",
+          "call_sites": [
+            {
+              "path": "method_calls.py",
+              "start": {
+                "row": 11,
+                "col": 11,
+                "offset": 126
+              },
+              "end": {
+                "row": 11,
+                "col": 16,
+                "offset": 131
+              }
+            }
+          ]
+        },
+        {
+          "id": "0b7aea57169a1f7a24b45041f8b17746cbd00d5ab48db4bf943477ddda29b7a5",
+          "qualified_name": "method_calls.caller",
+          "kind": "function",
+          "language": "python",
+          "path": "method_calls.py",
+          "start": {
+            "row": 10,
+            "col": 0,
+            "offset": 101
+          },
+          "end": {
+            "row": 11,
+            "col": 16,
+            "offset": 131
+          },
+          "signature": "def caller():",
+          "body_hash": "3c321f368158d19320556cc7a89ce5cdeb5200c19a37ae53b7a453bf0047faa8",
+          "call_sites": []
+        }
+      ],
+      "edges": [
+        {
+          "source": "0b7aea57169a1f7a24b45041f8b17746cbd00d5ab48db4bf943477ddda29b7a5",
+          "state": "resolved",
+          "target": "5a0e24d5160c56ad8656b463363131d34dbf8ce132f3fbce9fc684982f46fb83",
+          "call_site": {
+            "path": "method_calls.py",
+            "start": {
+              "row": 11,
+              "col": 11,
+              "offset": 126
+            },
+            "end": {
+              "row": 11,
+              "col": 16,
+              "offset": 131
+            }
+          }
+        },
+        {
+          "source": "0b7aea57169a1f7a24b45041f8b17746cbd00d5ab48db4bf943477ddda29b7a5",
+          "state": "resolved",
+          "target": "9fc266fe59ee1ac706a7df5e5968bbfc886fa8b23a03e36c6fe87c52f72a32bc",
+          "call_site": {
+            "path": "method_calls.py",
+            "start": {
+              "row": 11,
+              "col": 11,
+              "offset": 126
+            },
+            "end": {
+              "row": 11,
+              "col": 16,
+              "offset": 131
+            }
+          }
+        }
+      ],
+      "diagnostics": [
+        {
+          "code": "ambiguous_reference",
+          "message": "reference 'run' at this call site matches multiple definitions; expansion proceeds from each candidate without selecting a winner",
+          "path": "method_calls.py",
+          "start": {
+            "row": 11,
+            "col": 11,
+            "offset": 126
+          },
+          "end": {
+            "row": 11,
+            "col": 16,
+            "offset": 131
+          }
+        }
+      ]
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [],
+    "negative_assertions": [
+      "the ambiguous bare call site expands to one resolved edge per candidate, ordered by target ID, with no selected winner (§2, §10)",
+      "both edge targets are real method IDs that appear in symbols; no guessed or textual target exists (§10)",
+      "V1 edge records carry exactly the four approved fields with string targets for resolved state and no candidate or reason fields (§10, BVR-16)",
+      "the ambiguity carries a diagnostic with the call-site source span, not a null location (§11)",
+      "status is ambiguous, not ok, because a problem diagnostic is present (§5)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "f4e6560e08b3ddaad94eb8a00a5aa9d9068eea13f73163528f88fa12d1ba63ca"
+    }
+  }
+}
