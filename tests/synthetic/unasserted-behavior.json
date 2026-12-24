@@ -1,0 +1,22 @@
+{
+  "case_id": "synthetic/unasserted-behavior",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/direct_call_minimal.py",
+  "arguments": {"root": "tests/fixtures/sources", "symbol": "helper", "depth": 1},
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "status": "ok"
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [],
+    "negative_assertions": [],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  }
+}

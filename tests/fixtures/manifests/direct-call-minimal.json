@@ -1,0 +1,40 @@
+{
+  "case_id": "foundation/direct-call-minimal",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/direct_call_minimal.py",
+  "arguments": {
+    "root": "tests/fixtures/sources",
+    "symbol": "caller",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources",
+        "symbol": "caller",
+        "depth": 1
+      },
+      "status": "ok",
+      "symbols": [],
+      "edges": [],
+      "diagnostics": []
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [],
+    "negative_assertions": [
+      "no diagnostic is emitted while status is ok (§5: ok iff diagnostics == [])",
+      "no edge record is emitted for the unexpanded helper body at depth 1"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "2b800be5e64377766e246658c9393e8042339e7627e4013a42ae7b0b768dc1fa"
+    }
+  }
+}
