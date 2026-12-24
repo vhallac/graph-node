@@ -1,0 +1,12 @@
+{
+  "draft_kind": "missing-answer",
+  "change_id": "synthetic/missing-answer-draft",
+  "affected_sections": [
+    {
+      "section": "§2 traversal semantics",
+      "marker": "TBD — awaiting Q3",
+      "approval": false
+    }
+  ],
+  "approved": false
+}
