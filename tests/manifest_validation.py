@@ -203,6 +203,55 @@ def validate_migration(
     )
 
 
+# §14, EXT-1: a missing-answer draft marks each affected section
+# `TBD — awaiting Qn` while the answer is outstanding and cannot be approved.
+TBD_RE = re.compile(r"^TBD — awaiting Q\d+$")
+
+
+def validate_missing_answer_draft(draft: dict[str, Any]) -> None:
+    """Validate a synthetic missing-answer draft (§14, EXT-1)."""
+    _require(
+        draft.get("draft_kind") == "missing-answer",
+        "draft must be a missing-answer draft",
+    )
+    sections = draft.get("affected_sections")
+    _require(
+        isinstance(sections, list) and sections,
+        "a missing-answer draft must name its affected sections",
+    )
+    for section in sections:
+        _require(isinstance(section, dict), "affected sections must be objects")
+        _require(
+            isinstance(section.get("section"), str) and section["section"],
+            "each affected section must be named",
+        )
+        _require(
+            isinstance(section.get("marker"), str) and TBD_RE.match(section["marker"]) is not None,
+            "the affected section must be marked 'TBD — awaiting Qn' (§14, EXT-1)",
+        )
+    _require(
+        draft.get("approved") is not True,
+        "a baseline with an outstanding missing answer cannot be approved (EXT-1)",
+    )
+
+
+def baseline_freeze_blocked(drafts: list[dict[str, Any]]) -> bool:
+    """A baseline freeze is blocked while any draft carries an outstanding
+    TBD — awaiting Qn marker (§14, EXT-1)."""
+    for draft in drafts:
+        if not isinstance(draft, dict):
+            continue
+        if draft.get("draft_kind") != "missing-answer":
+            continue
+        sections = draft.get("affected_sections", [])
+        if isinstance(sections, list) and any(
+            isinstance(s, dict) and isinstance(s.get("marker"), str) and TBD_RE.match(s["marker"])
+            for s in sections
+        ):
+            return True
+    return False
+
+
 def framed_bytes_sha256(value: dict[str, Any]) -> str:
     """Compact UTF-8 framing bytes with exactly one trailing LF (§12)."""
     payload = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
