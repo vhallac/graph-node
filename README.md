@@ -47,6 +47,26 @@ through the GitHub issues.
 
 ## Development
 
+Install [uv](https://docs.astral.sh/uv/) and Python 3.12 or newer. From the
+repository root, create the managed environment and install the development
+tools:
+
+```sh
+uv sync --extra dev
+```
+
+`uv` manages `.venv` automatically; no manual virtual-environment creation or
+activation is needed. Run project tools through `uv run`:
+
+```sh
+uv run ruff check .
+uv run python -m compileall -q src
+uv run pytest
+```
+
+The test command applies once the vertical-slice test suite is added. After
+changing dependencies, regenerate `uv.lock` with `uv lock` and commit it.
+
 Project workflow and verification expectations are in [AGENTS.md](AGENTS.md).
 Architectural choices are indexed in
 [design/decisions/README.md](design/decisions/README.md).
