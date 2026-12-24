@@ -1,0 +1,163 @@
+{
+  "case_id": "core/uncertainty-mixed-dynamic-precedence",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/mixed_uncertainty.py",
+  "arguments": {
+    "root": "tests/fixtures/sources",
+    "symbol": "mixed_uncertainty.mixed",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources",
+        "symbol": "mixed_uncertainty.mixed",
+        "depth": 1
+      },
+      "status": "dynamic",
+      "symbols": [
+        {
+          "id": "890c826e839693bec2bbb6a4cba6cd90ffcdbf326f5bd57637dc5e48e739d56f",
+          "qualified_name": "mixed_uncertainty.mixed",
+          "kind": "function",
+          "language": "python",
+          "path": "mixed_uncertainty.py",
+          "start": {
+            "row": 4,
+            "col": 0,
+            "offset": 30
+          },
+          "end": {
+            "row": 6,
+            "col": 39,
+            "offset": 103
+          },
+          "signature": "def mixed():",
+          "body_hash": "3bdc007a95dcfb554ddb5af7bc4f14927d0209a7b5a5bfef01cef1cbffa97b4a",
+          "call_sites": []
+        }
+      ],
+      "edges": [
+        {
+          "source": "890c826e839693bec2bbb6a4cba6cd90ffcdbf326f5bd57637dc5e48e739d56f",
+          "state": "unresolved",
+          "target": null,
+          "call_site": {
+            "path": "mixed_uncertainty.py",
+            "start": {
+              "row": 5,
+              "col": 11,
+              "offset": 54
+            },
+            "end": {
+              "row": 5,
+              "col": 28,
+              "offset": 71
+            }
+          }
+        },
+        {
+          "source": "890c826e839693bec2bbb6a4cba6cd90ffcdbf326f5bd57637dc5e48e739d56f",
+          "state": "dynamic",
+          "target": null,
+          "call_site": {
+            "path": "mixed_uncertainty.py",
+            "start": {
+              "row": 5,
+              "col": 31,
+              "offset": 74
+            },
+            "end": {
+              "row": 5,
+              "col": 39,
+              "offset": 82
+            }
+          }
+        }
+      ],
+      "diagnostics": [
+        {
+          "code": "unresolved_reference",
+          "message": "reference 'unresolved_name' at this call site matches no definition; the edge records the unresolved state without a target",
+          "path": "mixed_uncertainty.py",
+          "start": {
+            "row": 5,
+            "col": 11,
+            "offset": 54
+          },
+          "end": {
+            "row": 5,
+            "col": 28,
+            "offset": 71
+          }
+        },
+        {
+          "code": "dynamic_reference",
+          "message": "reference 'runner' at this call site cannot be resolved statically; the edge records the dynamic state without a target",
+          "path": "mixed_uncertainty.py",
+          "start": {
+            "row": 5,
+            "col": 31,
+            "offset": 74
+          },
+          "end": {
+            "row": 5,
+            "col": 39,
+            "offset": 82
+          }
+        }
+      ]
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [
+      {
+        "code": "unresolved_reference",
+        "message": "reference 'unresolved_name' at this call site matches no definition; the edge records the unresolved state without a target",
+        "path": "mixed_uncertainty.py",
+        "start": {
+          "row": 5,
+          "col": 11,
+          "offset": 54
+        },
+        "end": {
+          "row": 5,
+          "col": 28,
+          "offset": 71
+        }
+      },
+      {
+        "code": "dynamic_reference",
+        "message": "reference 'runner' at this call site cannot be resolved statically; the edge records the dynamic state without a target",
+        "path": "mixed_uncertainty.py",
+        "start": {
+          "row": 5,
+          "col": 31,
+          "offset": 74
+        },
+        "end": {
+          "row": 5,
+          "col": 39,
+          "offset": 82
+        }
+      }
+    ],
+    "negative_assertions": [
+      "top-level status is dynamic: dynamic outranks unresolved under the §5 precedence (BVR-9)",
+      "both edges carry target null; the mixed result still emits one edge per analyzed reference (§10, BVR-16)",
+      "edges with null targets sort before string targets and by call-site start (§10)",
+      "diagnostics sort by (path, start, end, code, message): the unresolved span precedes the dynamic span (§11.2)",
+      "no parallel problems[] channel exists and both non-resolved edges have diagnostics (§5, BVR-8)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "f2950810020cc9edeadf770ad54dd5c2c53223a3bc309d71d7be5718839babf0"
+    }
+  }
+}
