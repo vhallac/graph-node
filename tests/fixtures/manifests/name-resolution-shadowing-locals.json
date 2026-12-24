@@ -1,0 +1,117 @@
+{
+  "case_id": "name-resolution/shadowing-locals-edge",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/shadowing.py",
+  "arguments": {
+    "root": "tests/fixtures/sources",
+    "symbol": "shadowing.outer.<locals>.helper",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources",
+        "symbol": "shadowing.outer.<locals>.helper",
+        "depth": 1
+      },
+      "status": "ok",
+      "symbols": [
+        {
+          "id": "7560f8e859919dff9fa1c07f60d4fda21a331f7fecafa71e3c7bdad71419f107",
+          "qualified_name": "shadowing.outer",
+          "kind": "function",
+          "language": "python",
+          "path": "shadowing.py",
+          "start": {
+            "row": 4,
+            "col": 0,
+            "offset": 36
+          },
+          "end": {
+            "row": 8,
+            "col": 19,
+            "offset": 110
+          },
+          "signature": "def outer():",
+          "body_hash": "d1177ae5237651947269009e0caa3a1e288b234a34f5c5eabc5d24054cb24f21",
+          "call_sites": []
+        },
+        {
+          "id": "e16b9dff3adca8b4b64dbfeec089e8f966779ddd462608c4221f091b2ea2ab47",
+          "qualified_name": "shadowing.outer.<locals>.helper",
+          "kind": "function",
+          "language": "python",
+          "path": "shadowing.py",
+          "start": {
+            "row": 5,
+            "col": 4,
+            "offset": 53
+          },
+          "end": {
+            "row": 6,
+            "col": 22,
+            "offset": 89
+          },
+          "signature": "def helper():",
+          "body_hash": "8620daa038b41225e873d7d9e5637e454165b8b903986f325d322eb208e3da66",
+          "call_sites": [
+            {
+              "path": "shadowing.py",
+              "start": {
+                "row": 8,
+                "col": 11,
+                "offset": 102
+              },
+              "end": {
+                "row": 8,
+                "col": 19,
+                "offset": 110
+              }
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "source": "7560f8e859919dff9fa1c07f60d4fda21a331f7fecafa71e3c7bdad71419f107",
+          "state": "resolved",
+          "target": "e16b9dff3adca8b4b64dbfeec089e8f966779ddd462608c4221f091b2ea2ab47",
+          "call_site": {
+            "path": "shadowing.py",
+            "start": {
+              "row": 8,
+              "col": 11,
+              "offset": 102
+            },
+            "end": {
+              "row": 8,
+              "col": 19,
+              "offset": 110
+            }
+          }
+        }
+      ],
+      "diagnostics": []
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [],
+    "negative_assertions": [
+      "the call inside outer resolves to shadowing.outer.<locals>.helper, never the module-level shadowing.helper (§7.2)",
+      "no symbol with qualified name shadowing.outer.helper (without the <locals> segment) exists in the result (BVR-12)",
+      "the module-level shadowing.helper is neither returned nor used as an edge target (BVR-10, §7.2)",
+      "the <locals> helper keeps a distinct snapshot-scoped identity from the module-level helper (BVR-10)",
+      "status is ok with an empty diagnostics array (§5)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "ebe700d7cb6d5af227ca918bd5f3d0f57e574f0f76d372a4056230294b1ebee3"
+    }
+  }
+}
