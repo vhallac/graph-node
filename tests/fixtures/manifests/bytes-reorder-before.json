@@ -1,0 +1,62 @@
+{
+  "case_id": "bytes/reorder-before",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/bytes/reorder_pair.py",
+  "arguments": {
+    "root": "tests/fixtures/sources/bytes",
+    "symbol": "bytes.reorder_pair.before",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources/bytes",
+        "symbol": "bytes.reorder_pair.before",
+        "depth": 1
+      },
+      "status": "ok",
+      "symbols": [
+        {
+          "id": "8ca57b886c10c1fd45fff6ac9f561d4ace5443c34ea8277e6317a52382d639f7",
+          "qualified_name": "bytes.reorder_pair.before",
+          "kind": "function",
+          "language": "python",
+          "path": "reorder_pair.py",
+          "start": {
+            "row": 8,
+            "col": 0,
+            "offset": 54
+          },
+          "end": {
+            "row": 11,
+            "col": 12,
+            "offset": 91
+          },
+          "signature": "def before(x):",
+          "body_hash": "30239a616d8ce21fc28cb2ac9538f2160d4d5902d0dfcd3a8352bc3300fa4dfc",
+          "call_sites": []
+        }
+      ],
+      "edges": [],
+      "diagnostics": []
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [],
+    "negative_assertions": [
+      "the identity start is the first decorator @d_a at row 8 col 0 (§8.2)",
+      "identical body bytes to bytes.reorder_pair.after yield an equal body_hash but a different symbol ID: identity is not body-derived (§7.4, §8.4)",
+      "identity is snapshot-scoped: no edit-stable identity is promised (§7.4)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "31ce8d31e4f2c19ed223ee66867289ba66da8f314c41ae199aa4a06fef3b0750"
+    }
+  }
+}

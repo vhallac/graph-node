@@ -1,0 +1,9 @@
+{
+  "change_id": "synthetic/v2-requirement-change",
+  "from_version": 1,
+  "to_version": 2,
+  "contract_changed": true,
+  "goldens_changed": ["foundation/direct-call-minimal"],
+  "reviewed_by": "product-owner (test-only synthetic review)",
+  "deltas": ["foundation/direct-call-minimal: expanded depth semantics for depth-1 results (test-only synthetic delta)"]
+}

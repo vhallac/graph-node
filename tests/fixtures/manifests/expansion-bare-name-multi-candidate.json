@@ -1,0 +1,153 @@
+{
+  "case_id": "expansion/bare-name-multi-candidate",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/multi_candidate_bare.py",
+  "arguments": {
+    "root": "tests/fixtures/sources",
+    "symbol": "helper",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources",
+        "symbol": "helper",
+        "depth": 1
+      },
+      "status": "ambiguous",
+      "symbols": [
+        {
+          "id": "a4e897d4ed9e4f29a1efb87fed7fe3345229fcd9e320408d43b1bfb9217e5bce",
+          "qualified_name": "multi_candidate_bare.outer",
+          "kind": "function",
+          "language": "python",
+          "path": "multi_candidate_bare.py",
+          "start": {
+            "row": 0,
+            "col": 0,
+            "offset": 0
+          },
+          "end": {
+            "row": 2,
+            "col": 16,
+            "offset": 47
+          },
+          "signature": "def outer():",
+          "body_hash": "440503feeff61445b019d8600013265ebc3c3145cf1f657dbbaa088b51a138c3",
+          "call_sites": []
+        },
+        {
+          "id": "56cb7e67c2b1e705751d9ae2a1e4ffdda0d90db7e35a45240f4d5531242ab866",
+          "qualified_name": "multi_candidate_bare.outer.<locals>.helper",
+          "kind": "function",
+          "language": "python",
+          "path": "multi_candidate_bare.py",
+          "start": {
+            "row": 1,
+            "col": 4,
+            "offset": 17
+          },
+          "end": {
+            "row": 2,
+            "col": 16,
+            "offset": 47
+          },
+          "signature": "def helper():",
+          "body_hash": "486d9affb60dbb0063b03d8e23a6ccf6364ce203dc3a9f56f20e750eb41ecade",
+          "call_sites": []
+        },
+        {
+          "id": "9020f65c370535fd521ff1262b171ebfebe9a68e308d1fcfd0252550df605ad3",
+          "qualified_name": "multi_candidate_bare.helper",
+          "kind": "function",
+          "language": "python",
+          "path": "multi_candidate_bare.py",
+          "start": {
+            "row": 5,
+            "col": 0,
+            "offset": 50
+          },
+          "end": {
+            "row": 6,
+            "col": 18,
+            "offset": 82
+          },
+          "signature": "def helper():",
+          "body_hash": "c0a315e6d77cb36987694ef9f3da94ff726ed7f7cf2fbaaacc677cc8089622c5",
+          "call_sites": [
+            {
+              "path": "multi_candidate_bare.py",
+              "start": {
+                "row": 6,
+                "col": 11,
+                "offset": 75
+              },
+              "end": {
+                "row": 6,
+                "col": 18,
+                "offset": 82
+              }
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "source_id": "9020f65c370535fd521ff1262b171ebfebe9a68e308d1fcfd0252550df605ad3",
+          "state": "resolved",
+          "target_id": "a4e897d4ed9e4f29a1efb87fed7fe3345229fcd9e320408d43b1bfb9217e5bce",
+          "call_site": {
+            "path": "multi_candidate_bare.py",
+            "start": {
+              "row": 6,
+              "col": 11,
+              "offset": 75
+            },
+            "end": {
+              "row": 6,
+              "col": 18,
+              "offset": 82
+            }
+          }
+        }
+      ],
+      "diagnostics": [
+        {
+          "code": "ambiguous_bare_name",
+          "message": "query symbol 'helper' matches multiple definitions; every candidate is returned and expanded without selecting a winner",
+          "path": null,
+          "start": null,
+          "end": null
+        }
+      ]
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [
+      {
+        "code": "ambiguous_bare_name",
+        "message": "query symbol 'helper' matches multiple definitions; every candidate is returned and expanded without selecting a winner",
+        "path": null,
+        "start": null,
+        "end": null
+      }
+    ],
+    "negative_assertions": [
+      "both helper candidates are returned in contract symbol order: outer.<locals>.helper (earliest start) before helper (§9, §2)",
+      "no winner is selected: status is ambiguous and the ambiguity diagnostic is present (§2, §5)",
+      "expansion runs from every candidate: the module-level helper's outgoing edge to outer is retained and outer appears once at shallowest depth 1 (§2)",
+      "the ambiguity diagnostic carries null path/start/end (§11.1 query-level location form)",
+      "exit is 0: an ambiguous result is a reliable result document (§6)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "59a7829d2de16236a7631a768047a54f75a4d99856a6bb070d2e576a548aee48"
+    }
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "case_id": "core/uncertainty-unresolved-null-target",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/unresolved_refs.py",
+  "arguments": {
+    "root": "tests/fixtures/sources",
+    "symbol": "unresolved_refs.caller",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources",
+        "symbol": "unresolved_refs.caller",
+        "depth": 1
+      },
+      "status": "unresolved",
+      "symbols": [
+        {
+          "id": "2c48c81083eac8e60fcac82c10e9a52d02bd9a4a70781ed7c410713f499bb0b0",
+          "qualified_name": "unresolved_refs.caller",
+          "kind": "function",
+          "language": "python",
+          "path": "unresolved_refs.py",
+          "start": {
+            "row": 0,
+            "col": 0,
+            "offset": 0
+          },
+          "end": {
+            "row": 1,
+            "col": 20,
+            "offset": 34
+          },
+          "signature": "def caller():",
+          "body_hash": "0e4a8fc51c5992ee8beba4aa008040bde63d07415c96f9eb3f800a7b404ba617",
+          "call_sites": []
+        }
+      ],
+      "edges": [
+        {
+          "source_id": "2c48c81083eac8e60fcac82c10e9a52d02bd9a4a70781ed7c410713f499bb0b0",
+          "state": "unresolved",
+          "target_id": null,
+          "call_site": {
+            "path": "unresolved_refs.py",
+            "start": {
+              "row": 1,
+              "col": 11,
+              "offset": 25
+            },
+            "end": {
+              "row": 1,
+              "col": 20,
+              "offset": 34
+            }
+          }
+        }
+      ],
+      "diagnostics": [
+        {
+          "code": "unresolved_reference",
+          "message": "reference 'missing' at this call site matches no definition; the edge records the unresolved state without a target",
+          "path": "unresolved_refs.py",
+          "start": {
+            "row": 1,
+            "col": 11,
+            "offset": 25
+          },
+          "end": {
+            "row": 1,
+            "col": 20,
+            "offset": 34
+          }
+        }
+      ]
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [
+      {
+        "code": "unresolved_reference",
+        "message": "reference 'missing' at this call site matches no definition; the edge records the unresolved state without a target",
+        "path": "unresolved_refs.py",
+        "start": {
+          "row": 1,
+          "col": 11,
+          "offset": 25
+        },
+        "end": {
+          "row": 1,
+          "col": 20,
+          "offset": 34
+        }
+      }
+    ],
+    "negative_assertions": [
+      "the unresolved edge carries target_id null and no candidate_ids or reason field; no guessed textual target_id exists (§10, BVR-16)",
+      "the unresolved edge has a corresponding unresolved_reference diagnostic at the call-site span (§5, §11)",
+      "status is unresolved, not ok, because a problem diagnostic is present (§5)",
+      "the missing reference never acquires a speculative or textual target_id (EXT-2, §10)",
+      "exit is 0 and error is null: a reliable result document (§6, BVR-20)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "25582fc44ff674a041a1d791263c7dc1367ff8b146778992bc79a3fdaad4eab2"
+    }
+  }
+}

@@ -34,7 +34,8 @@ roadmap.
 
 ## Roadmap
 
-1. Freeze the CLI and JSON contract and build a fixture/golden corpus.
+1. ~~Freeze the CLI and JSON contract and build a fixture/golden corpus.~~ (in
+   progress: normative contract frozen, corpus under `tests/fixtures/manifests/`)
 2. Deliver the deterministic Python vertical slice.
 3. Add scope-, import-, and class-aware semantic resolution.
 4. Generalize through JavaScript and TypeScript language adapters.
@@ -44,6 +45,16 @@ roadmap.
 
 The repository is currently at the bootstrap stage; implementation is tracked
 through the GitHub issues.
+
+## Contract and validation
+
+The normative V1 CLI/JSON contract is
+[design/cli-json-contract.md](design/cli-json-contract.md). Every fixture
+result, diagnostic, and exit status in `tests/fixtures/manifests/` is
+derivable from that contract and its corpus alone, without running a resolver.
+The corpus is
+validated by contract-only validators under `tests/` (run with
+`python3 -m pytest`); expectations are never generated from resolver output.
 
 ## Development
 

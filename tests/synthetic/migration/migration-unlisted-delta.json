@@ -1,0 +1,9 @@
+{
+  "change_id": "synthetic/unlisted-delta",
+  "from_version": 1,
+  "to_version": 2,
+  "contract_changed": true,
+  "goldens_changed": ["foundation/direct-call-minimal"],
+  "reviewed_by": "product-owner (test-only synthetic review)",
+  "deltas": []
+}

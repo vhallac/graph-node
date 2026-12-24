@@ -1,0 +1,77 @@
+{
+  "case_id": "expansion/depth0-root-only",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/expansion_directions.py",
+  "arguments": {
+    "root": "tests/fixtures/sources",
+    "symbol": "hub",
+    "depth": 0
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources",
+        "symbol": "hub",
+        "depth": 0
+      },
+      "status": "ok",
+      "symbols": [
+        {
+          "id": "c3db132cbad7138fb24a599bc84147bda2f312c3446074abac178ca96b60a6fd",
+          "qualified_name": "expansion_directions.hub",
+          "kind": "function",
+          "language": "python",
+          "path": "expansion_directions.py",
+          "start": {
+            "row": 4,
+            "col": 0,
+            "offset": 33
+          },
+          "end": {
+            "row": 5,
+            "col": 19,
+            "offset": 63
+          },
+          "signature": "def hub():",
+          "body_hash": "6b0fda6dd8125db55de03d6a2a6d6148ad2b9f05a2826aa6a3ad5993247c209e",
+          "call_sites": [
+            {
+              "path": "expansion_directions.py",
+              "start": {
+                "row": 5,
+                "col": 11,
+                "offset": 55
+              },
+              "end": {
+                "row": 5,
+                "col": 19,
+                "offset": 63
+              }
+            }
+          ]
+        }
+      ],
+      "edges": [],
+      "diagnostics": []
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [],
+    "negative_assertions": [
+      "depth 0 emits no edges and no symbols beyond the queried root (§2)",
+      "no expansion, cycle, or deduplication metadata field exists anywhere in the result (§3)",
+      "the root record carries its call_sites but the traversal does not expand them (§2, §8.1)",
+      "status is ok with an empty diagnostics array (§5)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "34ff42e13eaca676da814d014d9acd4e329ca3bf833e187464afd74aba884a88"
+    }
+  }
+}

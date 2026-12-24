@@ -1,0 +1,64 @@
+{
+  "case_id": "ambiguity/method-qualified-distinct-identity",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/method_ambiguity.py",
+  "arguments": {
+    "root": "tests/fixtures/sources",
+    "symbol": "method_ambiguity.Alpha.run",
+    "depth": 0
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources",
+        "symbol": "method_ambiguity.Alpha.run",
+        "depth": 0
+      },
+      "status": "ok",
+      "symbols": [
+        {
+          "id": "99f1f36ff453fa2bc7aabd3999a7efad43bbe4be98b14d43d8e9ed2dd791f90d",
+          "qualified_name": "method_ambiguity.Alpha.run",
+          "kind": "method",
+          "language": "python",
+          "path": "method_ambiguity.py",
+          "start": {
+            "row": 1,
+            "col": 4,
+            "offset": 17
+          },
+          "end": {
+            "row": 2,
+            "col": 16,
+            "offset": 48
+          },
+          "signature": "def run(self):",
+          "body_hash": "486d9affb60dbb0063b03d8e23a6ccf6364ce203dc3a9f56f20e750eb41ecade",
+          "call_sites": []
+        }
+      ],
+      "edges": [],
+      "diagnostics": []
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [],
+    "negative_assertions": [
+      "the method identity carries its lexical class path method_ambiguity.Alpha.run, never a class-less name (§7.2, BVR-12)",
+      "no method_ambiguity.Beta.run symbol appears in the result: the exact qualified query selects only Alpha's method (BVR-12)",
+      "no cross-class edge or guessed target to Beta.run exists (§10, BVR-16)",
+      "the two same-named method identities derive from distinct five-field identity arrays and never collapse (§7.4)",
+      "status is ok with an empty diagnostics array (§5)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "df7d8a7689eb577a12db527b3d7f4eeeddb2d7d4a89cc127b7510e7acdd89a4a"
+    }
+  }
+}

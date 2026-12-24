@@ -1,0 +1,92 @@
+{
+  "case_id": "ambiguity/method-bare-ambiguous-no-winner",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/method_ambiguity.py",
+  "arguments": {
+    "root": "tests/fixtures/sources",
+    "symbol": "run",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources",
+        "symbol": "run",
+        "depth": 1
+      },
+      "status": "ambiguous",
+      "symbols": [
+        {
+          "id": "99f1f36ff453fa2bc7aabd3999a7efad43bbe4be98b14d43d8e9ed2dd791f90d",
+          "qualified_name": "method_ambiguity.Alpha.run",
+          "kind": "method",
+          "language": "python",
+          "path": "method_ambiguity.py",
+          "start": {
+            "row": 1,
+            "col": 4,
+            "offset": 17
+          },
+          "end": {
+            "row": 2,
+            "col": 16,
+            "offset": 48
+          },
+          "signature": "def run(self):",
+          "body_hash": "486d9affb60dbb0063b03d8e23a6ccf6364ce203dc3a9f56f20e750eb41ecade",
+          "call_sites": []
+        },
+        {
+          "id": "9b7c7c92f220b38980bbb95af0e995466861655b49285796387546edf401f3e3",
+          "qualified_name": "method_ambiguity.Beta.run",
+          "kind": "method",
+          "language": "python",
+          "path": "method_ambiguity.py",
+          "start": {
+            "row": 6,
+            "col": 4,
+            "offset": 67
+          },
+          "end": {
+            "row": 7,
+            "col": 16,
+            "offset": 98
+          },
+          "signature": "def run(self):",
+          "body_hash": "8373f7e086bb27784827ef8f2f4ae118e05d58b67f513f82c2316dc57b0d896c",
+          "call_sites": []
+        }
+      ],
+      "edges": [],
+      "diagnostics": [
+        {
+          "code": "ambiguous_bare_name",
+          "message": "query symbol 'run' matches multiple definitions; every candidate is returned and expanded without selecting a winner",
+          "path": null,
+          "start": null,
+          "end": null
+        }
+      ]
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [],
+    "negative_assertions": [
+      "both same-named method candidates are returned in contract symbol order: Alpha.run (earliest start) before Beta.run (§9, §2)",
+      "no winner is selected: status is ambiguous and the bare-name ambiguity diagnostic is present (§2, §5)",
+      "the bare-name ambiguity diagnostic carries null path/start/end (§11.1 query-level location form)",
+      "no cross-class guessed edge to either method exists; neither class symbol is emitted because containment is not a reference edge (§10)",
+      "exit is 0: an ambiguous result is a reliable result document (§6)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "60486397462efb08c3a34ed2173e8792a68d9c144bb3b5a84b3bd440129c3723"
+    }
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "case_id": "canonical/onesuite-inline",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/bytes/onesuite.py",
+  "arguments": {
+    "root": "tests/fixtures/sources/bytes",
+    "symbol": "bytes.onesuite.inline",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources/bytes",
+        "symbol": "bytes.onesuite.inline",
+        "depth": 1
+      },
+      "status": "ok",
+      "symbols": [
+        {
+          "id": "1464a33d586c7b96027a2450650718beb693d3aaf4eb3af85ceebae2d0403a53",
+          "qualified_name": "bytes.onesuite.inline",
+          "kind": "function",
+          "language": "python",
+          "path": "onesuite.py",
+          "start": {
+            "row": 0,
+            "col": 0,
+            "offset": 0
+          },
+          "end": {
+            "row": 1,
+            "col": 12,
+            "offset": 26
+          },
+          "signature": "def inline():",
+          "body_hash": "ea66986c22b11851d150829053c4b9d8d62c55a8c68d3d2aaff3b45526527579",
+          "call_sites": []
+        }
+      ],
+      "edges": [],
+      "diagnostics": []
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [],
+    "negative_assertions": [
+      "the canonical input is the exact result JSON value serialized as raw RFC 8785 bytes with no framing LF; the final canonical byte is } (§13)",
+      "hashing the §12 framed-output bytes (exactly one trailing LF) yields a different digest and is not this vector (§12, §13)",
+      "the symbol ID is the lowercase SHA-256 of the RFC 8785 canonical identity array [language, qualified_name, kind, path, start_position] (§7.5)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "canonical-bytes",
+      "sha256": "f4f4ac0dfd8061e7affd35ceac2b99a8e3721f5ac77e8dd6755255798bc1f7e7"
+    }
+  }
+}
