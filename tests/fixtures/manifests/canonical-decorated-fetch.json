@@ -1,0 +1,62 @@
+{
+  "case_id": "canonical/decorated-fetch",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/bytes/decorated.py",
+  "arguments": {
+    "root": "tests/fixtures/sources/bytes",
+    "symbol": "bytes.decorated.fetch",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources/bytes",
+        "symbol": "bytes.decorated.fetch",
+        "depth": 1
+      },
+      "status": "ok",
+      "symbols": [
+        {
+          "id": "bb9543de2ef7f54ab451b512afd66c9fe647053ee5431d3f57f47b2272b0a223",
+          "qualified_name": "bytes.decorated.fetch",
+          "kind": "function",
+          "language": "python",
+          "path": "decorated.py",
+          "start": {
+            "row": 24,
+            "col": 0,
+            "offset": 214
+          },
+          "end": {
+            "row": 26,
+            "col": 15,
+            "offset": 266
+          },
+          "signature": "async def fetch(url):",
+          "body_hash": "d614cc94abf5e33a1ece178eb55a3c003701de8f4cab9013659894f83cc850fa",
+          "call_sites": []
+        }
+      ],
+      "edges": [],
+      "diagnostics": []
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [],
+    "negative_assertions": [
+      "the canonical input is the exact result JSON value serialized as raw RFC 8785 bytes with no framing LF; the final canonical byte is } (§13)",
+      "the safe-integer rule holds: every integer in the canonical form stays within RFC 8785 interoperable range (§13)",
+      "no whole-result digest field appears in the value; the only specified digests are symbol IDs and body hashes (§7.5, §8.4, §13)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "canonical-bytes",
+      "sha256": "2648ea23fb859dd8ddf28f9ef3f6e5beb768984e223ba780601f9334535f78fa"
+    }
+  }
+}
