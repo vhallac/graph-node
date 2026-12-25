@@ -1,8 +1,9 @@
 """Contract-only canonical-hash and output-byte vector tests.
 
 Claim blocks are emitted from .todo/specs/issue-1.feature
-("Publish independent canonical-hash and output-byte vectors") and validate
-against design/cli-json-contract.md §7.5, §8.2–§8.4, §12, and §13. The output
+("Publish independent canonical-hash and output-byte vectors") and
+.todo/specs/issue-8.feature, and validate against
+design/cli-json-contract.md §7.5, §8.2–§8.4, §12, §13, and §18. The output
 vector (§12 framed bytes, exactly one trailing LF) and the canonical vector
 (§13 raw RFC 8785 bytes, no framing LF) are computed by two independent
 serializers; neither expectation is derived from the other, and no whole-result
@@ -14,6 +15,7 @@ ordering, raw UTF-8 strings, RFC 8785 escapes, interoperable safe integers).
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 from pathlib import Path
@@ -22,12 +24,18 @@ import pytest
 import tree_sitter_python
 from tree_sitter import Language, Parser
 
-from manifest_validation import framed_bytes_sha256, validate_case
+from manifest_validation import (
+    ManifestError,
+    framed_bytes_sha256,
+    validate_case,
+    validate_v2_reference_snapshots,
+)
 
 TESTS = Path(__file__).resolve().parent
 FIXTURES = TESTS / "fixtures"
 MANIFESTS = FIXTURES / "manifests"
 BYTES = FIXTURES / "sources" / "bytes"
+V2_SNAPSHOTS = TESTS / "synthetic" / "v2" / "reference-snapshot-vectors.json"
 
 FRAMED_GOLDENS = {
     "bytes-onesuite-inline",
@@ -383,3 +391,104 @@ def test_data5_vectors_carry_value_algorithm_and_separate_framing() -> None:
     framed_digests = {_load(MANIFESTS / f"{n}.json")["expectation"]["deterministic_bytes"]["sha256"] for n in FRAMED_GOLDENS}
     canonical_digests = {_load(MANIFESTS / f"{n}.json")["expectation"]["deterministic_bytes"]["sha256"] for n in CANONICAL_GOLDENS}
     assert not (framed_digests & canonical_digests)
+
+
+# claim: issue-8-SC-8/6/test_sc8_v2_conformance_and_snapshots_are_separate
+# claim text: Contract-conformance expectations and exact reference-implementation
+#   snapshots are separate; snapshots are labeled non-normative and are not
+#   conformance requirements.
+# scenario: Scenario: Conformance expectations are separate from reference snapshots
+#   Given contract-conformance expectations and exact reference-implementation outputs
+#   When the maintainer publishes the target corpus
+#   Then conformance expectations and reference snapshots are separate
+#   And reference snapshots are labeled non-normative
+#   And reference snapshots are not conformance requirements
+def test_sc8_v2_conformance_and_snapshots_are_separate() -> None:
+    document = _load(V2_SNAPSHOTS)
+    validate_v2_reference_snapshots(document)
+    conformance = document["conformance_expectations"]
+    assert conformance["kind"] == "contract-conformance"
+    assert conformance["normative"] is True
+    assert all(
+        snapshot["normative"] is False for snapshot in document["reference_snapshots"]
+    )
+
+
+# claim: issue-8-BR-4/Acceptance-4/test_br4_reference_snapshots_are_not_conformance
+# claim text: Reference snapshots are labeled non-normative and are not
+#   conformance requirements; a normative snapshot is invalid.
+# scenario: Scenario: Conformance expectations are separate from reference snapshots
+#   Given contract-conformance expectations and exact reference-implementation outputs
+#   When the maintainer publishes the target corpus
+#   Then conformance expectations and reference snapshots are separate
+#   And reference snapshots are labeled non-normative
+#   And reference snapshots are not conformance requirements
+def test_br4_reference_snapshots_are_not_conformance() -> None:
+    document = _load(V2_SNAPSHOTS)
+    validate_v2_reference_snapshots(document)
+    invalid = copy.deepcopy(document)
+    invalid["reference_snapshots"][0]["normative"] = True
+    with pytest.raises(ManifestError, match="explicitly non-normative"):
+        validate_v2_reference_snapshots(invalid)
+
+
+# claim: issue-8-BR-7/Q2-A/test_br7_reference_vectors_hash_exact_values
+# claim text: Reference vectors retain RFC 8785 hashing of each exact value;
+#   hashing normalized or prose-projected values fails the vector.
+# scenario: Scenario: Reference vectors hash exact values without cross-implementation
+#   prose equality
+#   Given reference snapshots whose non-normative prose differs between implementations
+#   When exact reference outputs are canonicalized and hashed for reference vectors
+#   Then RFC 8785 hashing applies to each exact value
+#   And each reference snapshot pins its own exact prose and order
+#   And cross-implementation output-byte or digest equality is not required when prose differs
+def test_br7_reference_vectors_hash_exact_values() -> None:
+    document = _load(V2_SNAPSHOTS)
+    validate_v2_reference_snapshots(document)
+    snapshot = document["reference_snapshots"][0]
+    assert not rfc8785(snapshot["output"]).endswith("\n")
+    assert snapshot["canonical_sha256"] == canonical_sha256(snapshot["output"])
+    assert snapshot["framed_output_sha256"] == framed_bytes_sha256(snapshot["output"])
+
+    projected = copy.deepcopy(snapshot["output"])
+    for diagnostic in projected["diagnostics"]:
+        diagnostic["message"] = "normalized prose"
+        diagnostic.pop("explanation")
+    assert canonical_sha256(projected) != snapshot["canonical_sha256"]
+
+    invalid = copy.deepcopy(document)
+    invalid["reference_snapshots"][0]["canonical_sha256"] = canonical_sha256(projected)
+    with pytest.raises(ManifestError, match="exact reference value"):
+        validate_v2_reference_snapshots(invalid)
+
+
+# claim: issue-8-BR-9/Q2-A/test_br9_reference_snapshots_pin_exact_prose_and_order
+# claim text: Each reference snapshot pins its own exact prose and array order
+#   separately, with a digest over that exact value.
+# scenario: Scenario: Reference vectors hash exact values without cross-implementation
+#   prose equality
+#   Given reference snapshots whose non-normative prose differs between implementations
+#   When exact reference outputs are canonicalized and hashed for reference vectors
+#   Then RFC 8785 hashing applies to each exact value
+#   And each reference snapshot pins its own exact prose and order
+#   And cross-implementation output-byte or digest equality is not required when prose differs
+def test_br9_reference_snapshots_pin_exact_prose_and_order() -> None:
+    document = _load(V2_SNAPSHOTS)
+    validate_v2_reference_snapshots(document)
+    alpha, beta = document["reference_snapshots"]
+    assert [d["message"] for d in alpha["output"]["diagnostics"]] == [
+        "alpha first",
+        "alpha second",
+    ]
+    assert [d["message"] for d in beta["output"]["diagnostics"]] == [
+        "beta second",
+        "beta first",
+    ]
+
+    reordered = copy.deepcopy(document)
+    output = reordered["reference_snapshots"][0]["output"]
+    output["diagnostics"].reverse()
+    reordered["reference_snapshots"][0]["canonical_sha256"] = canonical_sha256(output)
+    reordered["reference_snapshots"][0]["framed_output_sha256"] = framed_bytes_sha256(output)
+    validate_v2_reference_snapshots(reordered)
+    assert reordered["reference_snapshots"][0]["canonical_sha256"] != alpha["canonical_sha256"]

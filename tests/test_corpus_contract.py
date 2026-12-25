@@ -1,9 +1,10 @@
 """Full-corpus behavioralBaseline coverage and migration guards (unit-015).
 
 Claim blocks are emitted from .todo/specs/issue-1.feature ("Approve
-behavioralBaseline with coverage and migration guards") and validate the
-complete corpus from unit-001 through unit-014 against
-design/cli-json-contract.md §3–§6, §11, §12, and §14. No runtime CLI or
+behavioralBaseline with coverage and migration guards") and
+.todo/specs/issue-8.feature, and validate the complete corpus from unit-001
+through unit-014 against design/cli-json-contract.md §3–§6, §11, §12, §14,
+and §18. No runtime CLI or
 resolver behavior is implemented or executed; runtime CLI/resolver execution
 remains an explicit downstream exclusion (GUAR) — every expectation here is
 derived from the contract and the corpus alone.
@@ -24,6 +25,7 @@ from manifest_validation import (
     validate_case,
     validate_missing_answer_draft,
     validate_migration,
+    validate_v2_reference_snapshots,
 )
 
 TESTS = Path(__file__).resolve().parent
@@ -31,6 +33,7 @@ MANIFESTS = TESTS / "fixtures" / "manifests"
 SOURCES = TESTS / "fixtures" / "sources"
 SYNTHETIC = TESTS / "synthetic"
 FOUNDATION = MANIFESTS / "direct-call-minimal.json"
+V2_SNAPSHOTS = SYNTHETIC / "v2" / "reference-snapshot-vectors.json"
 
 
 def _load(path: Path) -> dict:
@@ -462,3 +465,50 @@ def test_guar_corpus_is_self_derivable_without_execution() -> None:
         if "repeat" in json.dumps(m) or "downstream" in json.dumps(m)
     ]
     assert with_exclusion  # runtime repeat-invocation exclusion recorded (§12)
+
+
+# claim: issue-8-BR-8/Q2-A/test_br8_prose_differences_do_not_require_equal_bytes_or_digests
+# claim text: Cross-implementation output-byte and digest equality is not
+#   required when non-normative prose differs.
+# scenario: Scenario: Reference vectors hash exact values without cross-implementation
+#   prose equality
+#   Given reference snapshots whose non-normative prose differs between implementations
+#   When exact reference outputs are canonicalized and hashed for reference vectors
+#   Then RFC 8785 hashing applies to each exact value
+#   And each reference snapshot pins its own exact prose and order
+#   And cross-implementation output-byte or digest equality is not required when prose differs
+def test_br8_prose_differences_do_not_require_equal_bytes_or_digests() -> None:
+    document = _load(V2_SNAPSHOTS)
+    validate_v2_reference_snapshots(document)
+    left, right = document["reference_snapshots"]
+    assert left["output"] != right["output"]
+    assert left["canonical_sha256"] != right["canonical_sha256"]
+    assert left["framed_output_sha256"] != right["framed_output_sha256"]
+
+    def normative(output: dict) -> tuple:
+        return (
+            output["exit"],
+            sorted(
+                json.dumps(
+                    {
+                        key: diagnostic[key]
+                        for key in ("code", "path", "start", "end")
+                    },
+                    sort_keys=True,
+                )
+                for diagnostic in output["diagnostics"]
+            ),
+            output["error"],
+        )
+
+    assert normative(left["output"]) == normative(right["output"])
+
+    invalid = copy.deepcopy(document)
+    invalid["conformance_expectations"]["cross_implementation_output_bytes_required"] = True
+    with pytest.raises(ManifestError, match="output-byte equality"):
+        validate_v2_reference_snapshots(invalid)
+
+    invalid = copy.deepcopy(document)
+    invalid["conformance_expectations"]["cross_implementation_digest_required"] = True
+    with pytest.raises(ManifestError, match="digest equality"):
+        validate_v2_reference_snapshots(invalid)

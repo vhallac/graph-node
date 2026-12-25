@@ -13,7 +13,8 @@
     "synthetic/v2-target",
     "synthetic/v2-python-kind-vectors",
     "synthetic/v2-reference-ownership-vectors",
-    "synthetic/v2-diagnostic-conformance-vectors"
+    "synthetic/v2-diagnostic-conformance-vectors",
+    "synthetic/v2-reference-snapshot-vectors"
   ],
   "reviewed_by": "product-owner (test-only synthetic review)",
   "review_outcome": "approved (test-only synthetic review)",
@@ -37,6 +38,11 @@
       "fixture": "synthetic/v2-diagnostic-conformance-vectors",
       "semantic": ["added V2 prose-only diagnostic equivalence and non-normative tie-class vectors"],
       "bytes": ["added V2 diagnostic conformance vector bytes"]
+    },
+    {
+      "fixture": "synthetic/v2-reference-snapshot-vectors",
+      "semantic": ["separated normative conformance from exact non-normative reference snapshots"],
+      "bytes": ["added exact reference snapshot and digest bytes"]
     }
   ]
 }

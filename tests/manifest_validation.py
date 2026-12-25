@@ -30,6 +30,61 @@ def _require(condition: bool, message: str) -> None:
         raise ManifestError(message)
 
 
+_RFC8785_SAFE_MAX = 2**53 - 1
+_RFC8785_ESCAPES = {
+    '"': '\\"',
+    "\\": "\\\\",
+    "\n": "\\n",
+    "\r": "\\r",
+    "\t": "\\t",
+    "\b": "\\b",
+    "\f": "\\f",
+}
+
+
+def _rfc8785_string(value: str) -> str:
+    parts = []
+    for char in value:
+        if char in _RFC8785_ESCAPES:
+            parts.append(_RFC8785_ESCAPES[char])
+        elif ord(char) < 0x20:
+            parts.append(f"\\u{ord(char):04x}")
+        else:
+            parts.append(char)
+    return '"' + "".join(parts) + '"'
+
+
+def _rfc8785(value: Any) -> str:
+    """Serialize the JSON subset used by the contract as raw RFC 8785."""
+    if value is True:
+        return "true"
+    if value is False:
+        return "false"
+    if value is None:
+        return "null"
+    if isinstance(value, str):
+        return _rfc8785_string(value)
+    if isinstance(value, int):
+        _require(
+            -_RFC8785_SAFE_MAX <= value <= _RFC8785_SAFE_MAX,
+            "RFC 8785 integer is outside the interoperable safe range",
+        )
+        return str(value)
+    if isinstance(value, list):
+        return "[" + ",".join(_rfc8785(item) for item in value) + "]"
+    if isinstance(value, dict):
+        _require(all(isinstance(key, str) for key in value), "RFC 8785 keys must be strings")
+        keys = sorted(value, key=lambda key: key.encode("utf-16-be"))
+        return "{" + ",".join(
+            _rfc8785_string(key) + ":" + _rfc8785(value[key]) for key in keys
+        ) + "}"
+    raise TypeError(f"not JSON: {type(value)}")
+
+
+def _rfc8785_sha256(value: Any) -> str:
+    return hashlib.sha256(_rfc8785(value).encode("utf-8")).hexdigest()
+
+
 def load_json(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
 
@@ -774,6 +829,138 @@ def validate_v2_diagnostic_vectors(document: dict[str, Any]) -> None:
         _require(
             len(identities) == 1,
             f"V2 tie class {name} must differ only in non-normative fields",
+        )
+
+
+def _validate_v2_snapshot_output(output: Any, field: str) -> None:
+    _require(
+        isinstance(output, dict) and set(output) == {"exit", "diagnostics", "error"},
+        f"{field} must contain exactly exit, diagnostics, and error",
+    )
+    exit_value = output["exit"]
+    _require(
+        isinstance(exit_value, int)
+        and not isinstance(exit_value, bool)
+        and exit_value in EXIT_VALUES,
+        f"{field} has an invalid exit",
+    )
+    diagnostics = output["diagnostics"]
+    _require(isinstance(diagnostics, list), f"{field} diagnostics must be an array")
+    error = output["error"]
+    if error is not None:
+        _validate_v2_error(error, f"{field} error")
+        _require(not diagnostics, f"{field} stderr error must not have result diagnostics")
+    for index, diagnostic in enumerate(diagnostics):
+        _validate_v2_diagnostic(diagnostic, f"{field} diagnostic {index}")
+    keys = [_v2_diagnostic_sort_key(diagnostic) for diagnostic in diagnostics]
+    _require(keys == sorted(keys), f"{field} must use normative diagnostic ordering")
+
+
+def validate_v2_reference_snapshots(document: dict[str, Any]) -> None:
+    """Validate separate V2 conformance expectations and exact snapshots (§18)."""
+    _require(isinstance(document, dict), "V2 reference snapshot document must be an object")
+    _require(
+        set(document)
+        == {
+            "schema_version",
+            "query_version",
+            "conformance_expectations",
+            "reference_snapshots",
+        },
+        "V2 reference snapshot document has an invalid artifact layout",
+    )
+    _require(
+        document["schema_version"] == 2 and document["query_version"] == 2,
+        "V2 reference snapshots require explicit (2,2) versions",
+    )
+
+    conformance = document["conformance_expectations"]
+    conformance_fields = {
+        "kind",
+        "normative",
+        "normative_fields",
+        "error_normative_fields",
+        "sort_key",
+        "tie_order_required",
+        "cross_implementation_output_bytes_required",
+        "cross_implementation_digest_required",
+    }
+    _require(
+        isinstance(conformance, dict) and set(conformance) == conformance_fields,
+        "V2 conformance expectations have an invalid schema",
+    )
+    _require(
+        conformance["kind"] == "contract-conformance" and conformance["normative"] is True,
+        "V2 conformance expectations must be normative contract-conformance",
+    )
+    _require(
+        conformance["normative_fields"] == ["exit", "code", "path", "start", "end"],
+        "V2 conformance must retain normative diagnostic fields",
+    )
+    _require(
+        conformance["error_normative_fields"] == ["kind", "code"],
+        "V2 conformance must retain normative error fields",
+    )
+    _require(
+        conformance["sort_key"] == ["path", "start", "end", "code"],
+        "V2 normative diagnostic sort key must exclude message",
+    )
+    _require(
+        conformance["tie_order_required"] is False,
+        "V2 conformance must not require cross-implementation tie order",
+    )
+    _require(
+        conformance["cross_implementation_output_bytes_required"] is False,
+        "V2 conformance must not require cross-implementation output-byte equality",
+    )
+    _require(
+        conformance["cross_implementation_digest_required"] is False,
+        "V2 conformance must not require cross-implementation digest equality",
+    )
+
+    snapshots = document["reference_snapshots"]
+    _require(
+        isinstance(snapshots, list) and snapshots,
+        "V2 reference snapshots must be a non-empty list",
+    )
+    names: set[str] = set()
+    snapshot_fields = {
+        "name",
+        "normative",
+        "output",
+        "canonical_sha256",
+        "framed_output_sha256",
+    }
+    for snapshot in snapshots:
+        _require(
+            isinstance(snapshot, dict) and set(snapshot) == snapshot_fields,
+            "each V2 reference snapshot must contain exactly its name, status, output, and digests",
+        )
+        name = snapshot["name"]
+        _require(
+            isinstance(name, str) and name and name not in names,
+            "V2 reference snapshot names must be unique non-empty strings",
+        )
+        names.add(name)
+        _require(
+            snapshot["normative"] is False,
+            "V2 reference snapshots must be explicitly non-normative",
+        )
+        field = f"V2 reference snapshot {name}"
+        _validate_v2_snapshot_output(snapshot["output"], field)
+        for digest_field in ("canonical_sha256", "framed_output_sha256"):
+            _require(
+                isinstance(snapshot[digest_field], str)
+                and SHA256_RE.fullmatch(snapshot[digest_field]),
+                f"{field} {digest_field} must be a lowercase SHA-256 digest",
+            )
+        _require(
+            snapshot["canonical_sha256"] == _rfc8785_sha256(snapshot["output"]),
+            f"{field} canonical digest must hash the exact reference value",
+        )
+        _require(
+            snapshot["framed_output_sha256"] == framed_bytes_sha256(snapshot["output"]),
+            f"{field} framed digest must hash the exact reference value",
         )
 
 

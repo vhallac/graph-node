@@ -263,3 +263,22 @@ records. V1 records retain §§5–6 and §11 unchanged.
 - This equivalence rule does not require exact reference output bytes or
   digests to match when only non-normative prose differs. V1 output-byte and
   canonical-hash rules remain unchanged.
+
+## 18. V2 conformance versus reference snapshots
+
+The following additive rules apply only to explicitly selected V2 `(2,2)`
+artifacts. V1 records and vectors retain §§12–14 unchanged.
+
+- Contract-conformance expectations and reference-implementation snapshots
+  are separate artifacts. Conformance expectations identify normative fields,
+  ordering, and equivalence; they never require an exact reference snapshot.
+- Every reference snapshot is explicitly non-normative and pins its own exact
+  output value, including message/explanation prose and array order. Its
+  canonical SHA-256 is computed over the raw RFC 8785 serialization of that
+  exact value without a framing LF; its framed-output SHA-256 is computed over
+  the §12 bytes.
+- Reference snapshots do not require cross-implementation output-byte or
+  digest equality when non-normative prose differs. Conformance remains based
+  on normative fields and tie-class equivalence.
+- A reference snapshot cannot be labeled normative or used as a conformance
+  requirement; doing so invalidates the V2 artifact.
