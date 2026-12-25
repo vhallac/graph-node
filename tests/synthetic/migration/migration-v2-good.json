@@ -16,8 +16,8 @@
     "synthetic/v2-diagnostic-conformance-vectors",
     "synthetic/v2-reference-snapshot-vectors"
   ],
-  "reviewed_by": "product-owner (test-only synthetic review)",
-  "review_outcome": "approved (test-only synthetic review)",
+  "reviewed_by": "operator",
+  "review_outcome": "approved (operator review)",
   "deltas": [
     {
       "fixture": "synthetic/v2-target",
