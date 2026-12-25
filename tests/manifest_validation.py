@@ -1,4 +1,4 @@
-"""Contract-only manifest validation foundation (unit-004).
+"""Contract-only manifest validation foundation.
 
 Validates version-selected behavioral case manifests against the normative
 rules in design/cli-json-contract.md §4 (explicit schema/query versions),
@@ -159,7 +159,10 @@ def validate_migration(
         "affected goldens must change in the same review",
     )
     reviewed_by = draft.get("reviewed_by")
-    _require(isinstance(reviewed_by, str) and reviewed_by, "migration manifest needs a review record")
+    _require(
+        isinstance(reviewed_by, str) and reviewed_by,
+        "migration manifest needs a review record",
+    )
 
     _require(
         isinstance(draft.get("from_version"), int) and isinstance(draft.get("to_version"), int),
@@ -201,6 +204,159 @@ def validate_migration(
         set(draft["goldens_changed"]) == changed_ids,
         "listed deltas must match exactly the changed fixtures",
     )
+
+
+def _version_pair(value: Any, field: str) -> tuple[int, int]:
+    """Return an explicit ``(schema_version, query_version)`` pair."""
+    _require(isinstance(value, dict), f"{field} must be an explicit version object")
+    _require(
+        set(value) == {"schema_version", "query_version"},
+        f"{field} must contain exactly schema_version and query_version",
+    )
+    schema_version = value["schema_version"]
+    query_version = value["query_version"]
+    _require(
+        isinstance(schema_version, int)
+        and not isinstance(schema_version, bool)
+        and isinstance(query_version, int)
+        and not isinstance(query_version, bool),
+        f"{field} versions must be explicit integers",
+    )
+    return schema_version, query_version
+
+
+def _case_version_pair(case: Any, field: str) -> tuple[int, int]:
+    _require(isinstance(case, dict), f"{field} must be an object")
+    return _version_pair(
+        {
+            "schema_version": case.get("schema_version"),
+            "query_version": case.get("query_version"),
+        },
+        field,
+    )
+
+
+def validate_v2_selection(prior_version: Any, target_version: Any) -> None:
+    """Validate the approved explicit V1 prior and V2 target selection."""
+    prior = _version_pair(prior_version, "prior_version")
+    target = _version_pair(target_version, "target_version")
+    _require(prior == (1, 1), "prior corpus must be explicitly V1 (1,1)")
+    _require(target == (2, 2), "target corpus must be explicitly V2 (2,2)")
+
+
+def validate_v2_migration(
+    draft: dict[str, Any],
+    prior_cases: dict[str, Any],
+    changed_cases: dict[str, Any],
+    prior_bytes: dict[str, bytes],
+    changed_bytes: dict[str, bytes],
+) -> None:
+    """Validate a synthetic V1-to-V2 migration and its per-fixture deltas.
+
+    A record that remains V1 must be unchanged semantically and byte-for-byte.
+    A changed or added target record must be explicitly V2 and have matching
+    semantic and byte delta entries. The byte mappings make byte-only deltas
+    observable instead of inferring them from parsed JSON equality.
+    """
+    validate_v2_selection(draft.get("prior_version"), draft.get("target_version"))
+    _require(draft.get("contract_changed") is True, "contract must change with goldens")
+    goldens_changed = draft.get("goldens_changed")
+    _require(
+        isinstance(goldens_changed, list)
+        and goldens_changed
+        and all(isinstance(fixture, str) and fixture for fixture in goldens_changed)
+        and len(set(goldens_changed)) == len(goldens_changed),
+        "affected goldens must be a non-empty list of unique fixture IDs",
+    )
+    reviewed_by = draft.get("reviewed_by")
+    _require(
+        isinstance(reviewed_by, str) and reviewed_by,
+        "migration manifest needs a review record",
+    )
+    review_outcome = draft.get("review_outcome")
+    _require(
+        isinstance(review_outcome, str) and review_outcome,
+        "migration manifest needs a review outcome",
+    )
+
+    deltas = draft.get("deltas")
+    _require(isinstance(deltas, list) and deltas, "every intended delta must be listed")
+    entries: dict[str, dict[str, Any]] = {}
+    for delta in deltas:
+        _require(
+            isinstance(delta, dict) and set(delta) == {"fixture", "semantic", "bytes"},
+            "each delta must contain exactly fixture, semantic, and bytes",
+        )
+        fixture = delta["fixture"]
+        _require(
+            isinstance(fixture, str) and fixture and fixture not in entries,
+            "delta fixture IDs must be unique non-empty strings",
+        )
+        for field in ("semantic", "bytes"):
+            _require(
+                isinstance(delta[field], list)
+                and all(isinstance(item, str) and item for item in delta[field]),
+                f"delta {field} must be a list of non-empty strings",
+            )
+        entries[fixture] = delta
+
+    prior_ids = set(prior_cases)
+    changed_ids = set(changed_cases)
+    missing_prior = sorted(prior_ids - changed_ids)
+    _require(not missing_prior, f"prior-version data must remain present: {missing_prior}")
+    _require(set(prior_bytes) == prior_ids, "prior byte corpus must cover every prior fixture")
+    _require(
+        set(changed_bytes) == changed_ids,
+        "target byte corpus must cover every target fixture",
+    )
+
+    actual_deltas: dict[str, tuple[bool, bool]] = {}
+    for fixture in sorted(changed_ids):
+        target_case = changed_cases[fixture]
+        target_pair = _case_version_pair(target_case, f"target case {fixture}")
+        if fixture in prior_cases:
+            prior_pair = _case_version_pair(prior_cases[fixture], f"prior case {fixture}")
+            _require(prior_pair == (1, 1), f"prior case {fixture} must be V1 (1,1)")
+            semantic_delta = prior_cases[fixture] != target_case
+            byte_delta = prior_bytes[fixture] != changed_bytes[fixture]
+            if target_pair == (1, 1):
+                _require(
+                    not semantic_delta and not byte_delta,
+                    f"prior-version data for {fixture} must remain unchanged",
+                )
+            else:
+                _require(
+                    target_pair == (2, 2),
+                    f"target case {fixture} must be explicitly V2 (2,2)",
+                )
+        else:
+            _require(
+                target_pair == (2, 2),
+                f"target case {fixture} must be explicitly V2 (2,2)",
+            )
+            semantic_delta = True
+            byte_delta = True
+        if semantic_delta or byte_delta:
+            actual_deltas[fixture] = (semantic_delta, byte_delta)
+
+    _require(
+        set(goldens_changed) == set(actual_deltas),
+        "listed goldens must match exactly the changed fixtures",
+    )
+    _require(
+        set(entries) == set(actual_deltas),
+        "every semantic or byte delta must be listed; unlisted behavior remains unchanged",
+    )
+    for fixture, (semantic_delta, byte_delta) in actual_deltas.items():
+        entry = entries[fixture]
+        _require(
+            bool(entry["semantic"]) == semantic_delta,
+            f"semantic delta for {fixture} must be listed accurately",
+        )
+        _require(
+            bool(entry["bytes"]) == byte_delta,
+            f"byte delta for {fixture} must be listed accurately",
+        )
 
 
 # §14, EXT-1: a missing-answer draft marks each affected section

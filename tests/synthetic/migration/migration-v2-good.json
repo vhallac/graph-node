@@ -1,0 +1,22 @@
+{
+  "change_id": "synthetic/v2-explicit-selection",
+  "prior_version": {
+    "schema_version": 1,
+    "query_version": 1
+  },
+  "target_version": {
+    "schema_version": 2,
+    "query_version": 2
+  },
+  "contract_changed": true,
+  "goldens_changed": ["synthetic/v2-target"],
+  "reviewed_by": "product-owner (test-only synthetic review)",
+  "review_outcome": "approved (test-only synthetic review)",
+  "deltas": [
+    {
+      "fixture": "synthetic/v2-target",
+      "semantic": ["added explicit V2 target case"],
+      "bytes": ["added explicit V2 target bytes"]
+    }
+  ]
+}
