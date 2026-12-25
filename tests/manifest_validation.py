@@ -359,6 +359,80 @@ def validate_v2_migration(
         )
 
 
+V2_GRAMMAR_PINS = {
+    "tree-sitter": "0.27.0",
+    "tree-sitter-python": "0.25.0",
+}
+V2_PYTHON_KIND_MAPPING = {
+    "decorated_definition": "unwrap",
+    "class_definition": "class",
+    "function_definition": {"class_block": "method", "other": "function"},
+}
+
+
+def validate_v2_kind_vectors(document: dict[str, Any]) -> None:
+    """Validate the published V2 Python pins, mapping, and vector envelope."""
+    _require(isinstance(document, dict), "V2 kind vector document must be an object")
+    _require(
+        document.get("schema_version") == 2 and document.get("query_version") == 2,
+        "V2 kind vectors require explicit (2,2) versions",
+    )
+    _require(document.get("language") == "python", "V2 kind vectors must be Python")
+    _require(
+        document.get("grammar") == V2_GRAMMAR_PINS,
+        "V2 grammar versions must be explicitly pinned",
+    )
+    _require(
+        document.get("mapping") == V2_PYTHON_KIND_MAPPING,
+        "V2 Python node-to-kind mapping must be explicitly pinned",
+    )
+    vectors = document.get("vectors")
+    _require(isinstance(vectors, list) and vectors, "V2 kind vectors must be a non-empty list")
+    required = {
+        "name",
+        "source",
+        "symbol",
+        "qualified_name",
+        "path",
+        "kind",
+        "start",
+        "id",
+    }
+    names = set()
+    for vector in vectors:
+        _require(
+            isinstance(vector, dict) and set(vector) == required,
+            "each V2 vector must contain exactly the kind/ID fields",
+        )
+        _require(
+            isinstance(vector["name"], str) and vector["name"] and vector["name"] not in names,
+            "V2 vector names must be unique non-empty strings",
+        )
+        names.add(vector["name"])
+        for field in ("source", "symbol", "qualified_name", "path"):
+            _require(
+                isinstance(vector[field], str) and vector[field],
+                f"V2 vector {field} must be a non-empty string",
+            )
+        _require(vector["kind"] in {"class", "method", "function"}, "invalid V2 kind")
+        _require(
+            isinstance(vector["id"], str) and SHA256_RE.fullmatch(vector["id"]),
+            "V2 vector ID must be a lowercase SHA-256 hex digest",
+        )
+        start = vector["start"]
+        _require(
+            isinstance(start, dict)
+            and set(start) == {"row", "col", "offset"}
+            and all(
+                isinstance(start[key], int)
+                and not isinstance(start[key], bool)
+                and start[key] >= 0
+                for key in start
+            ),
+            "V2 vector start must contain non-negative integer row, col, and offset",
+        )
+
+
 # §14, EXT-1: a missing-answer draft marks each affected section
 # `TBD — awaiting Qn` while the answer is outstanding and cannot be approved.
 TBD_RE = re.compile(r"^TBD — awaiting Q\d+$")

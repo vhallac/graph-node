@@ -203,3 +203,25 @@ The signature is the exact source text from the `def`/`async def` header through
 - For the V1-to-V2 synthetic migration, `prior_version` and `target_version` are explicit objects containing exactly `schema_version` and `query_version`. The approved pairs are V1 `(1,1)` and V2 `(2,2)` respectively; missing, non-integer, ambiguous, or different pairs are invalid.
 - The V2 migration manifest's `deltas` list contains per-fixture objects with exactly `fixture`, `semantic`, and `bytes`. The two delta fields are lists describing the semantic and byte deltas. `goldens_changed` and the delta entries must exactly match the fixtures with actual semantic or byte deltas; an omitted delta is invalid.
 - A record that remains V1 must be unchanged semantically and byte-for-byte. A changed or added target record must be explicitly V2 `(2,2)`. The manifest's `reviewed_by` and `review_outcome` fields record the review.
+
+## 15. V2 Python kind mapping and pinned grammar
+
+The following additive rules apply only to explicitly selected V2 `(2,2)`
+records. V1 records retain §§7–8 unchanged.
+
+- V2 Python parsing is pinned to `tree-sitter==0.27.0` and
+  `tree-sitter-python==0.25.0`; these exact distribution pins are declared in
+  `pyproject.toml`.
+- The normative Tree-sitter node terms are `decorated_definition`,
+  `class_definition`, `function_definition`, and `block`.
+- Unwrap `decorated_definition` to its contained definition for kind mapping.
+  The definition location still starts at the first decorator (§8.2).
+- After unwrapping, `class_definition` maps to `class`. A
+  `function_definition` whose containing `block` belongs to a
+  `class_definition` maps to `method`; every other `function_definition`,
+  including async and local functions outside a class block, maps to
+  `function`.
+- The grammar pins and this node-to-kind mapping are inputs to the symbol ID
+  in §7.5. If either the grammar version or the mapping is not pinned, the
+  affected V2 `kind` and symbol ID are not frozen; no fallback mapping or ID
+  is permitted.

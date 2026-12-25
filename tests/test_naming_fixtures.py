@@ -12,21 +12,27 @@ pinned Tree-sitter grammar (ADR 002) and RFC 8785 canonical serialization
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import re
 from pathlib import Path
 
 import pytest  # noqa: F401
-from tree_sitter import Language, Parser
 import tree_sitter_python
-
-from manifest_validation import framed_bytes_sha256, validate_case
+from manifest_validation import (
+    ManifestError,
+    framed_bytes_sha256,
+    validate_case,
+    validate_v2_kind_vectors,
+)
+from tree_sitter import Language, Parser
 
 TESTS = Path(__file__).resolve().parent
 FIXTURES = TESTS / "fixtures"
 MANIFESTS = FIXTURES / "manifests"
 SOURCES = FIXTURES / "sources"
+SYNTHETIC = TESTS / "synthetic"
 NAMING = SOURCES / "naming"
 
 GOLDENS = tuple(
@@ -324,3 +330,142 @@ def test_data6_naming_tree_contains_no_unrelated_files() -> None:
     }
     actual = {str(p.relative_to(NAMING)) for p in NAMING.rglob("*") if p.is_file()}
     assert actual == expected
+
+
+def _v2_derived(vector: dict) -> tuple[str, dict, str]:
+    """Derive kind, start, and ID directly from the pinned parser."""
+    data = vector["source"].encode("utf-8")
+    symbol = vector["symbol"].encode("utf-8")
+    parser = Parser(Language(tree_sitter_python.language()))
+    tree = parser.parse(data)
+    matches = []
+
+    def walk(node) -> None:
+        if node.type in {"class_definition", "function_definition"}:
+            name = node.child_by_field_name("name")
+            if name is not None and data[name.start_byte : name.end_byte] == symbol:
+                matches.append(node)
+        for child in node.children:
+            walk(child)
+
+    walk(tree.root_node)
+    assert len(matches) == 1, vector["name"]
+    node = matches[0]
+    wrapper = node.parent if node.parent.type == "decorated_definition" else None
+    container = wrapper.parent if wrapper is not None else node.parent
+    if node.type == "class_definition":
+        kind = "class"
+    else:
+        class_parent = container.parent if container.type == "block" else None
+        if class_parent is not None and class_parent.type == "decorated_definition":
+            class_parent = class_parent.parent
+        is_method = class_parent is not None and class_parent.type == "class_definition"
+        kind = "method" if is_method else "function"
+    start_node = wrapper if wrapper is not None else node
+    point = start_node.start_point
+    start = {"row": point.row, "col": point.column, "offset": start_node.start_byte}
+    identity = ["python", vector["qualified_name"], kind, vector["path"], start]
+    canonical = json.dumps(identity, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return kind, start, hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def _assert_v2_kind(vector: dict) -> None:
+    kind, start, _ = _v2_derived(vector)
+    assert kind == vector["kind"], vector["name"]
+    assert start == vector["start"], vector["name"]
+
+
+def _assert_v2_id(vector: dict) -> None:
+    _, _, symbol_id = _v2_derived(vector)
+    assert symbol_id == vector["id"], vector["name"]
+
+
+# claim: issue-8-SC-6/5/test_sc6_pinned_python_kind_mapping
+# claim text: Pinned Python grammar versions and the published node-to-kind
+#   mapping freeze the affected kinds.
+# scenario: Scenario Outline: Pinned Python grammar and mapping freeze kind-derived identity
+#   Given tree-sitter 0.27.0 and tree-sitter-python 0.25.0 are pinned
+#   And the published Python node-to-kind mapping is in force
+#   When the maintainer derives a symbol from <node context>
+#   Then its published kind is <kind>
+#   And its symbol ID matches the independently derived V2 vector for that pinned mapping
+#   Examples:
+#     | node context                                                  | kind     |
+#     | decorated class_definition                                    | class    |
+#     | decorated function_definition outside a class block           | function |
+#     | function_definition whose containing block belongs to a class | method   |
+#     | async function_definition outside a class block               | function |
+#     | local function_definition outside a class block               | function |
+def test_sc6_pinned_python_kind_mapping() -> None:
+    document = _load(SYNTHETIC / "v2" / "python-kind-vectors.json")
+    validate_v2_kind_vectors(document)
+    expected = {
+        "decorated_class": "class",
+        "decorated_function": "function",
+        "class_method": "method",
+        "async_function": "function",
+        "local_function": "function",
+    }
+    assert {vector["name"]: vector["kind"] for vector in document["vectors"]} == expected
+    for vector in document["vectors"]:
+        _assert_v2_kind(vector)
+
+
+# claim: issue-8-SC-7/5/test_sc7_kind_derived_ids_match_independent_v2_vectors
+# claim text: Kind-derived IDs follow the pinned mapping and match independent V2 vectors.
+# scenario: Scenario Outline: Pinned Python grammar and mapping freeze kind-derived identity
+#   Given tree-sitter 0.27.0 and tree-sitter-python 0.25.0 are pinned
+#   And the published Python node-to-kind mapping is in force
+#   When the maintainer derives a symbol from <node context>
+#   Then its published kind is <kind>
+#   And its symbol ID matches the independently derived V2 vector for that pinned mapping
+#   Examples:
+#     | node context                                                  | kind     |
+#     | decorated class_definition                                    | class    |
+#     | decorated function_definition outside a class block           | function |
+#     | function_definition whose containing block belongs to a class | method   |
+#     | async function_definition outside a class block               | function |
+#     | local function_definition outside a class block               | function |
+def test_sc7_kind_derived_ids_match_independent_v2_vectors() -> None:
+    document = _load(SYNTHETIC / "v2" / "python-kind-vectors.json")
+    for vector in document["vectors"]:
+        _assert_v2_id(vector)
+
+    # A decorated class-block function mapped as a function must not merely
+    # become self-consistent with a wrongly derived ID.
+    wrong = copy.deepcopy(next(v for v in document["vectors"] if v["name"] == "class_method"))
+    wrong["kind"] = "function"
+    identity = ["python", wrong["qualified_name"], wrong["kind"], wrong["path"], wrong["start"]]
+    canonical = json.dumps(identity, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    wrong["id"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    with pytest.raises(AssertionError):
+        _assert_v2_id(wrong)
+
+
+# claim: issue-8-EXT-4/5.a/test_ext4_unpinned_grammar_or_mapping_blocks_freeze
+# claim text: If grammar or mapping is unpinned, affected kinds and IDs are not frozen.
+# scenario: Scenario Outline: Unpinned grammar or mapping prevents freezing kind and ID
+#   Given <component> is not pinned
+#   When the maintainer considers freezing the affected kind or symbol ID
+#   Then the affected kind and symbol ID are not frozen
+#   Examples:
+#     | component              |
+#     | grammar version        |
+#     | node-to-kind mapping   |
+def test_ext4_unpinned_grammar_or_mapping_blocks_freeze() -> None:
+    document = _load(SYNTHETIC / "v2" / "python-kind-vectors.json")
+    for field in ("grammar", "mapping"):
+        invalid = copy.deepcopy(document)
+        del invalid[field]
+        with pytest.raises(ManifestError, match="explicitly pinned"):
+            validate_v2_kind_vectors(invalid)
+
+    wrong_grammar = copy.deepcopy(document)
+    wrong_grammar["grammar"]["tree-sitter-python"] = "0.24.0"
+    with pytest.raises(ManifestError, match="explicitly pinned"):
+        validate_v2_kind_vectors(wrong_grammar)
+
+    wrong_mapping = copy.deepcopy(document)
+    wrong_mapping["mapping"]["function_definition"]["class_block"] = "function"
+    with pytest.raises(ManifestError, match="explicitly pinned"):
+        validate_v2_kind_vectors(wrong_mapping)
