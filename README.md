@@ -37,8 +37,8 @@ roadmap.
 ## Roadmap
 
 1. ~~Freeze the CLI and JSON contract and build a fixture/golden corpus.~~
-   (V1 corpus under `tests/fixtures/`; additive V2 contract/corpus vectors under
-   `tests/synthetic/`)
+   (V1 corpus under `tests/fixtures/manifests/`; additive V2 contract/corpus
+   vectors under `tests/synthetic/`)
 2. Deliver the deterministic Python vertical slice.
 3. Add scope-, import-, and class-aware semantic resolution.
 4. Generalize through JavaScript and TypeScript language adapters.
