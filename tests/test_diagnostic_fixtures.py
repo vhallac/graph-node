@@ -487,6 +487,15 @@ def test_sc3_v2_prose_and_explanation_are_non_normative() -> None:
 #   When a downstream implementer decides contract conformance
 #   Then conformance remains valid
 #   And an exact reference snapshot may differ
+# claim: issue-8-BR-3/Acceptance-3/test_ext2_prose_only_variation_preserves_conformance
+# claim text: The suite includes discriminating negative checks for prose
+#   variation, call-site ownership, unpinned kind mappings, and unlisted deltas.
+# scenario: Scenario: Prose-only variation preserves conformance
+#   Given two diagnostic outputs differ only in non-normative message prose
+#   And normative schema, code, location, and ordering semantics hold
+#   When a downstream implementer decides contract conformance
+#   Then conformance remains valid
+#   And an exact reference snapshot may differ
 def test_ext2_prose_only_variation_preserves_conformance() -> None:
     document = _load(V2_VECTORS)
     right = document["equivalence_cases"][0]["right"]["diagnostics"][0]

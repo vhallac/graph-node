@@ -452,6 +452,17 @@ def test_sc7_kind_derived_ids_match_independent_v2_vectors() -> None:
 #     | component              |
 #     | grammar version        |
 #     | node-to-kind mapping   |
+# claim: issue-8-BR-3/Acceptance-3/test_ext4_unpinned_grammar_or_mapping_blocks_freeze
+# claim text: The suite includes discriminating negative checks for prose
+#   variation, call-site ownership, unpinned kind mappings, and unlisted deltas.
+# scenario: Scenario Outline: Unpinned grammar or mapping prevents freezing kind and ID
+#   Given <component> is not pinned
+#   When the maintainer considers freezing the affected kind or symbol ID
+#   Then the affected kind and symbol ID are not frozen
+#   Examples:
+#     | component              |
+#     | grammar version        |
+#     | node-to-kind mapping   |
 def test_ext4_unpinned_grammar_or_mapping_blocks_freeze() -> None:
     document = _load(SYNTHETIC / "v2" / "python-kind-vectors.json")
     for field in ("grammar", "mapping"):
