@@ -1,0 +1,85 @@
+{
+  "schema_version": 2,
+  "query_version": 2,
+  "equivalence_cases": [
+    {
+      "name": "result-prose-only",
+      "left": {
+        "exit": 0,
+        "diagnostics": [
+          {
+            "code": "unresolved_reference",
+            "message": "No definition matches the reference.",
+            "path": "example.py",
+            "start": { "row": 1, "col": 4, "offset": 10 },
+            "end": { "row": 1, "col": 11, "offset": 17 },
+            "explanation": "The edge remains unresolved."
+          }
+        ],
+        "error": null
+      },
+      "right": {
+        "exit": 0,
+        "diagnostics": [
+          {
+            "code": "unresolved_reference",
+            "message": "This reference has no static target.",
+            "path": "example.py",
+            "start": { "row": 1, "col": 4, "offset": 10 },
+            "end": { "row": 1, "col": 11, "offset": 17 },
+            "explanation": "No candidate was selected."
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "stderr-prose-only",
+      "left": {
+        "exit": 2,
+        "diagnostics": [],
+        "error": {
+          "kind": "usage",
+          "code": "unknown_switch",
+          "message": "Unknown option.",
+          "explanation": "Use a listed option."
+        }
+      },
+      "right": {
+        "exit": 2,
+        "diagnostics": [],
+        "error": {
+          "kind": "usage",
+          "code": "unknown_switch",
+          "message": "Different option prose.",
+          "explanation": "Different guidance."
+        }
+      }
+    }
+  ],
+  "tie_classes": [
+    {
+      "name": "prose-only-tie",
+      "sort_key": ["path", "start", "end", "code"],
+      "required_order": false,
+      "diagnostics": [
+        {
+          "code": "ambiguous_reference",
+          "message": "alpha prose",
+          "path": "example.py",
+          "start": { "row": 2, "col": 4, "offset": 30 },
+          "end": { "row": 2, "col": 9, "offset": 35 },
+          "explanation": "first explanation"
+        },
+        {
+          "code": "ambiguous_reference",
+          "message": "zeta prose",
+          "path": "example.py",
+          "start": { "row": 2, "col": 4, "offset": 30 },
+          "end": { "row": 2, "col": 9, "offset": 35 },
+          "explanation": "second explanation"
+        }
+      ]
+    }
+  ]
+}

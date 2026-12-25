@@ -42,12 +42,14 @@ def _v2_migration_inputs() -> tuple[dict, dict, dict, dict[str, bytes], dict[str
     validate_case(target_case)
     kind_vectors = _load(SYNTHETIC / "v2" / "python-kind-vectors.json")
     reference_vectors = _load(SYNTHETIC / "v2" / "reference-ownership-vectors.json")
+    diagnostic_vectors = _load(SYNTHETIC / "v2" / "diagnostic-conformance-vectors.json")
     prior = {"foundation/direct-call-minimal": prior_case}
     changed = {
         "foundation/direct-call-minimal": copy.deepcopy(prior_case),
         "synthetic/v2-target": target_case,
         "synthetic/v2-python-kind-vectors": kind_vectors,
         "synthetic/v2-reference-ownership-vectors": reference_vectors,
+        "synthetic/v2-diagnostic-conformance-vectors": diagnostic_vectors,
     }
     prior_bytes = {"foundation/direct-call-minimal": _json_bytes(prior_case)}
     changed_bytes = {
@@ -55,6 +57,7 @@ def _v2_migration_inputs() -> tuple[dict, dict, dict, dict[str, bytes], dict[str
         "synthetic/v2-target": _json_bytes(target_case),
         "synthetic/v2-python-kind-vectors": _json_bytes(kind_vectors),
         "synthetic/v2-reference-ownership-vectors": _json_bytes(reference_vectors),
+        "synthetic/v2-diagnostic-conformance-vectors": _json_bytes(diagnostic_vectors),
     }
     draft = _load(SYNTHETIC / "migration" / "migration-v2-good.json")
     return draft, prior, changed, prior_bytes, changed_bytes

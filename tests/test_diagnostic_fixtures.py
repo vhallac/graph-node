@@ -2,27 +2,32 @@
 
 Claim blocks are emitted from .todo/specs/issue-1.feature
 ("Publish unsupported, syntax, usage, operational, and mixed-uncertainty
-cases") and validate against design/cli-json-contract.md §1, §4, §5, §6,
-§8, §11, §12, and §14. No runtime CLI or resolver behavior is implemented;
-every expectation is contract-derived data validated by
-tests/manifest_validation.py. Symbol IDs, body hashes, error-document
-framing bytes, and the syntax-error span are independently re-derived from
-the pinned Tree-sitter grammar (ADR 002) and RFC 8785 canonical
-serialization (§7.5, §8.4, §12, §13).
+cases") and .todo/specs/issue-8.feature, and validate against
+design/cli-json-contract.md §§1, 4–6, 8, 11–12, 14, and 17. No runtime CLI
+or resolver behavior is implemented; every expectation is contract-derived
+data validated by tests/manifest_validation.py. Symbol IDs, body hashes,
+error-document framing bytes, and the syntax-error span are independently
+re-derived from the pinned Tree-sitter grammar (ADR 002) and RFC 8785
+canonical serialization (§7.5, §8.4, §12, §13).
 """
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import re
 from pathlib import Path
 
 import pytest
-from tree_sitter import Language, Parser
 import tree_sitter_python
-
-from manifest_validation import ManifestError, framed_bytes_sha256, validate_case
+from manifest_validation import (
+    ManifestError,
+    framed_bytes_sha256,
+    validate_case,
+    validate_v2_diagnostic_vectors,
+)
+from tree_sitter import Language, Parser
 
 TESTS = Path(__file__).resolve().parent
 FIXTURES = TESTS / "fixtures"
@@ -36,6 +41,7 @@ ALIAS_ROOT = MANIFESTS / "alias-root-flag-exit0.json"
 USAGE_SWITCH = MANIFESTS / "usage-unknown-switch-exit2.json"
 USAGE_DUAL = MANIFESTS / "usage-dual-root-exit2.json"
 OPERATIONAL = MANIFESTS / "operational-root-unreadable-exit1.json"
+V2_VECTORS = TESTS / "synthetic" / "v2" / "diagnostic-conformance-vectors.json"
 
 GOLDENS = (UNSUPPORTED, SYNTAX, MIXED, ALIAS_ROOT)
 NEGATIVES = (USAGE_SWITCH, USAGE_DUAL, OPERATIONAL)
@@ -423,3 +429,70 @@ def test_all_manifests_reject_structural_corruption() -> None:
         broken = _load(SYNTAX)
         del broken["expectation"]
         validate_case(broken)
+
+
+# claim: issue-8-SC-3/3/test_sc3_v2_prose_and_explanation_are_non_normative
+# claim text: V2 message prose and explanatory material may differ while
+#   structured diagnostic fields and exit remain normative.
+# scenario: Scenario: Message prose is non-normative but structured outcomes remain normative
+#   Given result and stderr documents containing message prose, explanatory
+#   material, structured schemas, codes, locations, and exits
+#   When the maintainer publishes the target contract
+#   Then message prose and explanatory material are non-normative
+#   And structured schemas, codes, locations, and exits remain normative
+def test_sc3_v2_prose_and_explanation_are_non_normative() -> None:
+    document = _load(V2_VECTORS)
+    validate_v2_diagnostic_vectors(document)
+    case = document["equivalence_cases"][0]
+    left = case["left"]["diagnostics"][0]
+    right = case["right"]["diagnostics"][0]
+    assert left["message"] != right["message"]
+    assert left["explanation"] != right["explanation"]
+    for field in ("code", "path", "start", "end"):
+        assert left[field] == right[field]
+    assert case["left"]["exit"] == case["right"]["exit"]
+    stderr = document["equivalence_cases"][1]
+    assert stderr["left"]["error"]["message"] != stderr["right"]["error"]["message"]
+    assert stderr["left"]["error"]["explanation"] != stderr["right"]["error"]["explanation"]
+    for field in ("kind", "code"):
+        assert stderr["left"]["error"][field] == stderr["right"]["error"][field]
+    assert stderr["left"]["exit"] == stderr["right"]["exit"]
+
+    for field, value in (
+        ("code", "different_code"),
+        ("path", "other.py"),
+        ("start", {"row": 9, "col": 9, "offset": 90}),
+        ("end", {"row": 9, "col": 10, "offset": 91}),
+    ):
+        invalid = copy.deepcopy(document)
+        invalid["equivalence_cases"][0]["right"]["diagnostics"][0][field] = value
+        with pytest.raises(ManifestError, match="normative diagnostic fields"):
+            validate_v2_diagnostic_vectors(invalid)
+    invalid = copy.deepcopy(document)
+    invalid["equivalence_cases"][0]["right"]["exit"] = 1
+    with pytest.raises(ManifestError, match="preserve exit"):
+        validate_v2_diagnostic_vectors(invalid)
+    invalid = copy.deepcopy(document)
+    invalid["equivalence_cases"][1]["right"]["error"]["code"] = "different_code"
+    with pytest.raises(ManifestError, match="normative error fields"):
+        validate_v2_diagnostic_vectors(invalid)
+
+
+# claim: issue-8-EXT-2/3.a/test_ext2_prose_only_variation_preserves_conformance
+# claim text: If only message prose or explanatory material differs, V2
+#   conformance remains valid when normative fields and ordering hold.
+# scenario: Scenario: Prose-only variation preserves conformance
+#   Given two diagnostic outputs differ only in non-normative message prose
+#   And normative schema, code, location, and ordering semantics hold
+#   When a downstream implementer decides contract conformance
+#   Then conformance remains valid
+#   And an exact reference snapshot may differ
+def test_ext2_prose_only_variation_preserves_conformance() -> None:
+    document = _load(V2_VECTORS)
+    right = document["equivalence_cases"][0]["right"]["diagnostics"][0]
+    right["message"] = "Another prose variant."
+    del right["explanation"]
+    stderr_right = document["equivalence_cases"][1]["right"]["error"]
+    stderr_right["message"] = "Another stderr prose variant."
+    del stderr_right["explanation"]
+    validate_v2_diagnostic_vectors(document)
