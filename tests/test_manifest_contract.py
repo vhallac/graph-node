@@ -40,15 +40,18 @@ def _v2_migration_inputs() -> tuple[dict, dict, dict, dict[str, bytes], dict[str
     prior_case = _load(FOUNDATION)
     target_case = _load(SYNTHETIC / "migration" / "v2-target.json")
     validate_case(target_case)
+    kind_vectors = _load(SYNTHETIC / "v2" / "python-kind-vectors.json")
     prior = {"foundation/direct-call-minimal": prior_case}
     changed = {
         "foundation/direct-call-minimal": copy.deepcopy(prior_case),
         "synthetic/v2-target": target_case,
+        "synthetic/v2-python-kind-vectors": kind_vectors,
     }
     prior_bytes = {"foundation/direct-call-minimal": _json_bytes(prior_case)}
     changed_bytes = {
         "foundation/direct-call-minimal": _json_bytes(changed["foundation/direct-call-minimal"]),
         "synthetic/v2-target": _json_bytes(target_case),
+        "synthetic/v2-python-kind-vectors": _json_bytes(kind_vectors),
     }
     draft = _load(SYNTHETIC / "migration" / "migration-v2-good.json")
     return draft, prior, changed, prior_bytes, changed_bytes

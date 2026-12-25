@@ -9,7 +9,7 @@
     "query_version": 2
   },
   "contract_changed": true,
-  "goldens_changed": ["synthetic/v2-target"],
+  "goldens_changed": ["synthetic/v2-target", "synthetic/v2-python-kind-vectors"],
   "reviewed_by": "product-owner (test-only synthetic review)",
   "review_outcome": "approved (test-only synthetic review)",
   "deltas": [
@@ -17,6 +17,11 @@
       "fixture": "synthetic/v2-target",
       "semantic": ["added explicit V2 target case"],
       "bytes": ["added explicit V2 target bytes"]
+    },
+    {
+      "fixture": "synthetic/v2-python-kind-vectors",
+      "semantic": ["added pinned Python node-to-kind mapping and independent V2 kind/ID vectors"],
+      "bytes": ["added pinned Python mapping and vector bytes"]
     }
   ]
 }
