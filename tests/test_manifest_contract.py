@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import copy
 import json
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -24,8 +25,17 @@ from manifest_validation import (
 )
 
 TESTS = Path(__file__).resolve().parent
-FOUNDATION = TESTS / "fixtures" / "manifests" / "direct-call-minimal.json"
+MANIFESTS = TESTS / "fixtures" / "manifests"
+FOUNDATION = MANIFESTS / "direct-call-minimal.json"
 SYNTHETIC = TESTS / "synthetic"
+V2 = SYNTHETIC / "v2"
+V2_CORPUS = {
+    "synthetic/v2-target": SYNTHETIC / "migration" / "v2-target.json",
+    "synthetic/v2-python-kind-vectors": V2 / "python-kind-vectors.json",
+    "synthetic/v2-reference-ownership-vectors": V2 / "reference-ownership-vectors.json",
+    "synthetic/v2-diagnostic-conformance-vectors": V2 / "diagnostic-conformance-vectors.json",
+    "synthetic/v2-reference-snapshot-vectors": V2 / "reference-snapshot-vectors.json",
+}
 
 
 def _load(path: Path) -> dict:
@@ -64,6 +74,34 @@ def _v2_migration_inputs() -> tuple[dict, dict, dict, dict[str, bytes], dict[str
     }
     draft = _load(SYNTHETIC / "migration" / "migration-v2-good.json")
     return draft, prior, changed, prior_bytes, changed_bytes
+
+
+def _whole_corpus_migration_inputs() -> tuple[dict, dict, dict, dict[str, bytes], dict[str, bytes]]:
+    prior = {}
+    prior_bytes = {}
+    for path in sorted(MANIFESTS.glob("*.json")):
+        case = _load(path)
+        prior[case["case_id"]] = case
+        prior_bytes[case["case_id"]] = path.read_bytes()
+
+    changed = copy.deepcopy(prior)
+    changed_bytes = dict(prior_bytes)
+    for fixture, path in V2_CORPUS.items():
+        changed[fixture] = _load(path)
+        changed_bytes[fixture] = path.read_bytes()
+
+    draft = _load(SYNTHETIC / "migration" / "migration-v2-good.json")
+    return draft, prior, changed, prior_bytes, changed_bytes
+
+
+def _git_paths(*args: str) -> set[str]:
+    result = subprocess.run(
+        ["git", "diff", "--name-only", *args],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return set(result.stdout.splitlines())
 
 
 # claim: issue-1-DATA-3/manifest-components
@@ -348,3 +386,53 @@ def test_ext5_v2_unlisted_semantic_or_byte_delta_is_rejected() -> None:
     draft["deltas"][0]["bytes"] = []
     with pytest.raises(ManifestError, match="byte delta"):
         validate_v2_migration(draft, prior, changed, prior_bytes, changed_bytes)
+
+
+# claim: issue-8-BR-1/Acceptance-1/test_br1_whole_corpus_migration_preserves_v1
+# claim text: V1 fixtures remain byte-for-byte unchanged; target versions are explicit
+#   and the migration manifest is reviewed.
+# scenario: Scenario: Whole-corpus migration preserves V1 and records review
+#   Given the complete V1 corpus and additive V2 target corpus
+#   When the reviewed per-fixture migration manifest is validated
+#   Then every V1 fixture remains byte-for-byte unchanged
+#   And every semantic and byte delta is listed
+#   And the operator review outcome is recorded
+def test_br1_whole_corpus_migration_preserves_v1() -> None:
+    changed_v1 = _git_paths(
+        "--diff-filter=MDRT",
+        "feat/issue-1-contract",
+        "--",
+        "tests/fixtures",
+        "tests/synthetic",
+    )
+    assert not changed_v1
+
+    draft, prior, changed, prior_bytes, changed_bytes = _whole_corpus_migration_inputs()
+    validate_v2_migration(draft, prior, changed, prior_bytes, changed_bytes)
+    assert draft["reviewed_by"] == "operator"
+    assert draft["review_outcome"] == "approved (operator review)"
+    assert set(draft["goldens_changed"]) == set(V2_CORPUS)
+
+    unlisted = copy.deepcopy(draft)
+    unlisted["deltas"] = [
+        delta for delta in unlisted["deltas"] if delta["fixture"] != "synthetic/v2-target"
+    ]
+    with pytest.raises(ManifestError, match="every semantic or byte delta"):
+        validate_v2_migration(unlisted, prior, changed, prior_bytes, changed_bytes)
+
+
+# claim: issue-8-BR-2/Acceptance-2/test_br2_migration_change_set_is_atomic
+# claim text: Contract, affected fixtures/goldens, and validators land together.
+# scenario: Scenario: Migration lands contract corpus and validators together
+#   Given a reviewed migration changes published contract behavior
+#   When the change set is presented for review
+#   Then the contract, affected fixtures and goldens, and validators are included together
+def test_br2_migration_change_set_is_atomic() -> None:
+    changed = _git_paths("feat/issue-1-contract", "--")
+    required = {
+        "design/cli-json-contract.md",
+        "tests/manifest_validation.py",
+        "tests/synthetic/migration/migration-v2-good.json",
+    }
+    required.update(path.relative_to(TESTS.parent).as_posix() for path in V2_CORPUS.values())
+    assert required <= changed
