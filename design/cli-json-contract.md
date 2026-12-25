@@ -225,3 +225,17 @@ records. V1 records retain §§7–8 unchanged.
   in §7.5. If either the grammar version or the mapping is not pinned, the
   affected V2 `kind` and symbol ID are not frozen; no fallback mapping or ID
   is permitted.
+
+## 16. V2 reference ownership
+
+The following additive rules apply only to explicitly selected V2 `(2,2)`
+records. V1 records retain §10 unchanged.
+
+- Every resolved reference emits an edge whose `call_site` occurs in the
+  target symbol's `call_sites`; it does not occur in any other symbol's
+  `call_sites`.
+- Every reference remains represented by its edge. An `ambiguous`,
+  `unresolved`, or `dynamic` reference also retains its diagnostic.
+- An `ambiguous`, `unresolved`, or `dynamic` reference never occurs in any
+  symbol's `call_sites`; in particular, no candidate acquires an incoming
+  resolved call site.

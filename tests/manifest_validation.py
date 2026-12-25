@@ -433,6 +433,145 @@ def validate_v2_kind_vectors(document: dict[str, Any]) -> None:
         )
 
 
+def _validate_v2_location(value: Any, field: str) -> None:
+    _require(
+        isinstance(value, dict) and set(value) == {"path", "start", "end"},
+        f"{field} must be a location object",
+    )
+    _require(
+        isinstance(value["path"], str) and value["path"],
+        f"{field}.path must be a non-empty string",
+    )
+    for boundary in ("start", "end"):
+        point = value[boundary]
+        _require(
+            isinstance(point, dict) and set(point) == {"row", "col", "offset"},
+            f"{field}.{boundary} must contain row, col, and offset",
+        )
+        _require(
+            all(
+                isinstance(point[key], int)
+                and not isinstance(point[key], bool)
+                and point[key] >= 0
+                for key in point
+            ),
+            f"{field}.{boundary} coordinates must be non-negative integers",
+        )
+
+
+def validate_v2_reference_vectors(document: dict[str, Any]) -> None:
+    """Validate V2 resolved/uncertain reference ownership and retention."""
+    _require(isinstance(document, dict), "V2 reference vectors must be an object")
+    _require(
+        document.get("schema_version") == 2 and document.get("query_version") == 2,
+        "V2 reference vectors require explicit (2,2) versions",
+    )
+    symbols = document.get("symbols")
+    _require(isinstance(symbols, list) and symbols, "V2 symbols must be a non-empty list")
+    symbol_ids: set[str] = set()
+    for symbol in symbols:
+        _require(
+            isinstance(symbol, dict) and set(symbol) == {"symbol", "id", "call_sites"},
+            "each V2 symbol must contain exactly symbol, id, and call_sites",
+        )
+        _require(
+            isinstance(symbol["symbol"], str) and symbol["symbol"],
+            "V2 symbol names must be non-empty strings",
+        )
+        symbol_id = symbol["id"]
+        _require(
+            isinstance(symbol_id, str) and SHA256_RE.fullmatch(symbol_id),
+            "V2 symbol IDs must be lowercase SHA-256 hex digests",
+        )
+        _require(symbol_id not in symbol_ids, "V2 symbol IDs must be unique")
+        symbol_ids.add(symbol_id)
+        _require(isinstance(symbol["call_sites"], list), "V2 call_sites must be arrays")
+        for site in symbol["call_sites"]:
+            _validate_v2_location(site, f"V2 symbol {symbol_id} call site")
+
+    references = document.get("references")
+    _require(
+        isinstance(references, list) and references,
+        "V2 references must be a non-empty list",
+    )
+    reference_names: set[str] = set()
+    for reference in references:
+        _require(
+            isinstance(reference, dict) and set(reference) == {"name", "edge", "diagnostic"},
+            "each V2 reference must contain exactly name, edge, and diagnostic",
+        )
+        name = reference["name"]
+        _require(
+            isinstance(name, str) and name and name not in reference_names,
+            "V2 reference names must be unique non-empty strings",
+        )
+        reference_names.add(name)
+        edge = reference["edge"]
+        _require(
+            isinstance(edge, dict)
+            and set(edge) == {"source_id", "state", "target_id", "call_site"},
+            f"reference {name} must retain its edge representation",
+        )
+        _require(
+            isinstance(edge["source_id"], str) and edge["source_id"] in symbol_ids,
+            f"reference {name} source_id must identify a published symbol",
+        )
+        state = edge["state"]
+        _require(
+            isinstance(state, str) and state in {"resolved", "ambiguous", "unresolved", "dynamic"},
+            f"reference {name} has an invalid resolution state",
+        )
+        _validate_v2_location(edge["call_site"], f"reference {name} call_site")
+        if state == "resolved":
+            _require(
+                isinstance(edge["target_id"], str) and edge["target_id"] in symbol_ids,
+                f"resolved reference {name} must identify its target symbol",
+            )
+        else:
+            _require(
+                edge["target_id"] is None,
+                f"uncertain reference {name} target_id must be null",
+            )
+            diagnostic = reference["diagnostic"]
+            _require(
+                isinstance(diagnostic, dict)
+                and set(diagnostic) == {"code", "message", "path", "start", "end"},
+                f"uncertain reference {name} must retain its diagnostic",
+            )
+            _require(
+                diagnostic["code"] == f"{state}_reference",
+                f"uncertain reference {name} diagnostic code must match its state",
+            )
+            _require(
+                isinstance(diagnostic["message"], str) and diagnostic["message"],
+                f"uncertain reference {name} diagnostic message must be non-empty",
+            )
+            _require(
+                all(
+                    diagnostic[key] == edge["call_site"][key]
+                    for key in ("path", "start", "end")
+                ),
+                f"uncertain reference {name} diagnostic must retain its call-site location",
+            )
+
+        actual_owners = [
+            symbol["id"]
+            for symbol in symbols
+            for site in symbol["call_sites"]
+            if site == edge["call_site"]
+        ]
+        if state == "resolved":
+            _require(
+                actual_owners == [edge["target_id"]],
+                f"resolved incoming reference {name} must appear only in target call_sites",
+            )
+        else:
+            _require(
+                not actual_owners,
+                f"uncertain reference {name} must not appear in any call_sites",
+            )
+
+
 # §14, EXT-1: a missing-answer draft marks each affected section
 # `TBD — awaiting Qn` while the answer is outstanding and cannot be approved.
 TBD_RE = re.compile(r"^TBD — awaiting Q\d+$")
