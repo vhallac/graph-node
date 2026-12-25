@@ -11,18 +11,24 @@ and symbol IDs are independently derived from the pinned Tree-sitter grammar
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import re
 from pathlib import Path
 
 import pytest
-
-from manifest_validation import ManifestError, framed_bytes_sha256, validate_case
+from manifest_validation import (
+    ManifestError,
+    framed_bytes_sha256,
+    validate_case,
+    validate_v2_reference_vectors,
+)
 
 TESTS = Path(__file__).resolve().parent
 MANIFESTS = TESTS / "fixtures" / "manifests"
 SOURCES = TESTS / "fixtures" / "sources"
+SYNTHETIC = TESTS / "synthetic"
 
 DIRECT_CALL = MANIFESTS / "direct-call-edge.json"
 LOOKALIKE = MANIFESTS / "textual-lookalike-comment-string.json"
@@ -313,3 +319,58 @@ def test_guar_no_match_coexists_only_with_contract_status() -> None:
     diag = _load(LOOKALIKE_ABSENT)["expectation"]["result"]["diagnostics"][0]
     assert diag["code"] == "no_matching_definition"
     assert "usage" not in json.dumps(diag) and "exit 2" not in json.dumps(diag)
+
+
+# claim: issue-8-SC-4/4/test_sc4_resolved_incoming_reference_owns_target_call_site
+# claim text: Every incoming resolved reference site belongs to the target
+#   symbol's call_sites and to no other symbol's call_sites.
+# scenario: Scenario: Incoming resolved reference belongs to target call sites
+#   Given a resolved reference site incoming to a target symbol
+#   When the maintainer publishes the target corpus
+#   Then the target symbol's call sites contain that reference site
+# claim: issue-8-BR-3/Acceptance-3/test_sc4_resolved_incoming_reference_owns_target_call_site
+# claim text: The suite includes discriminating negative checks for prose
+#   variation, call-site ownership, unpinned kind mappings, and unlisted deltas.
+# scenario: Scenario: Incoming resolved reference belongs to target call sites
+#   Given a resolved reference site incoming to a target symbol
+#   When the maintainer publishes the target corpus
+#   Then the target symbol's call sites contain that reference site
+def test_sc4_resolved_incoming_reference_owns_target_call_site() -> None:
+    document = _load(SYNTHETIC / "v2" / "reference-ownership-vectors.json")
+    validate_v2_reference_vectors(document)
+    resolved = next(
+        reference
+        for reference in document["references"]
+        if reference["edge"]["state"] == "resolved"
+    )
+    target_id = resolved["edge"]["target_id"]
+    target = next(symbol for symbol in document["symbols"] if symbol["id"] == target_id)
+    assert resolved["edge"]["call_site"] in target["call_sites"]
+
+    invalid = copy.deepcopy(document)
+    invalid_target = next(symbol for symbol in invalid["symbols"] if symbol["id"] == target_id)
+    invalid_target["call_sites"] = []
+    with pytest.raises(ManifestError, match="resolved incoming reference"):
+        validate_v2_reference_vectors(invalid)
+
+
+# claim: issue-8-SC-5/4/test_sc5_outgoing_references_remain_represented
+# claim text: Every outgoing reference remains represented by its edge, with a
+#   diagnostic also retained for each uncertain reference.
+# scenario: Scenario: Outgoing reference remains represented
+#   Given an outgoing reference from a source symbol
+#   When the maintainer publishes the target corpus
+#   Then the outgoing reference remains represented in the published edge or diagnostic records
+def test_sc5_outgoing_references_remain_represented() -> None:
+    document = _load(SYNTHETIC / "v2" / "reference-ownership-vectors.json")
+    validate_v2_reference_vectors(document)
+    for reference in document["references"]:
+        assert reference["edge"] is not None
+        if reference["edge"]["state"] != "resolved":
+            assert reference["diagnostic"] is not None
+
+    invalid = copy.deepcopy(document)
+    invalid["references"][0]["edge"] = None
+    invalid["references"][0]["diagnostic"] = None
+    with pytest.raises(ManifestError, match="edge representation"):
+        validate_v2_reference_vectors(invalid)

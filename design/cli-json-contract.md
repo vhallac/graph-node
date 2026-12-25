@@ -1,6 +1,13 @@
-# graph-node CLI/JSON contract — V1 (normative)
+# graph-node CLI/JSON contract — V1 and V2 (normative)
 
-Status: normative for V1. Scope lock: this file freezes approved issue #1 behavior; sections are added by reviewed contract units and must not contradict ADR 001 (Python 3.12+) or ADR 002 (deterministic local Tree-sitter core, separate conservative resolver, read-only sources, no network/credentials/LLM).
+Status: normative for explicitly selected V1 `(1,1)` and V2 `(2,2)` records.
+Sections 1–14 preserve V1 behavior and define versioned migration; §§15–18
+additively define V2 behavior. V1 records and fixtures remain unchanged. V2
+conformance is determined by normative contract/corpus material, not by
+non-normative prose or reference snapshots. Scope lock: this file freezes
+approved issue #1 behavior and the reviewed V2 additions; sections must not
+contradict ADR 001 (Python 3.12+) or ADR 002 (deterministic local Tree-sitter
+core, separate conservative resolver, read-only sources, no network/credentials/LLM).
 
 The conservative resolver contract is deferred to a later unit; edge resolution states below are normative, resolver semantics pending. Nothing below depends on that pending section.
 
@@ -200,3 +207,85 @@ The signature is the exact source text from the `def`/`async def` header through
 - When a later version is introduced, prior-version corpora are preserved unchanged; V1 data is never rewritten by a later version's expectations.
 - Any intended behavior delta is applied only together with: the contract change, the affected goldens changing in the same review, the appropriate version advancing, and a reviewed per-fixture migration manifest listing every intended delta. Behavior not listed in the manifest remains unchanged.
 - Test-only synthetic drafts may exercise these migration and missing-answer guards without publishing a later-version corpus or altering V1 expectations.
+- For the V1-to-V2 synthetic migration, `prior_version` and `target_version` are explicit objects containing exactly `schema_version` and `query_version`. The approved pairs are V1 `(1,1)` and V2 `(2,2)` respectively; missing, non-integer, ambiguous, or different pairs are invalid.
+- The V2 migration manifest's `deltas` list contains per-fixture objects with exactly `fixture`, `semantic`, and `bytes`. The two delta fields are lists describing the semantic and byte deltas. `goldens_changed` and the delta entries must exactly match the fixtures with actual semantic or byte deltas; an omitted delta is invalid.
+- A record that remains V1 must be unchanged semantically and byte-for-byte. A changed or added target record must be explicitly V2 `(2,2)`. The manifest's `reviewed_by` and `review_outcome` fields record the review.
+
+## 15. V2 Python kind mapping and pinned grammar
+
+The following additive rules apply only to explicitly selected V2 `(2,2)`
+records. V1 records retain §§7–8 unchanged.
+
+- V2 Python parsing is pinned to `tree-sitter==0.27.0` and
+  `tree-sitter-python==0.25.0`; these exact distribution pins are declared in
+  `pyproject.toml`.
+- The normative Tree-sitter node terms are `decorated_definition`,
+  `class_definition`, `function_definition`, and `block`.
+- Unwrap `decorated_definition` to its contained definition for kind mapping.
+  The definition location still starts at the first decorator (§8.2).
+- After unwrapping, `class_definition` maps to `class`. A
+  `function_definition` whose containing `block` belongs to a
+  `class_definition` maps to `method`; every other `function_definition`,
+  including async and local functions outside a class block, maps to
+  `function`.
+- The grammar pins and this node-to-kind mapping are inputs to the symbol ID
+  in §7.5. If either the grammar version or the mapping is not pinned, the
+  affected V2 `kind` and symbol ID are not frozen; no fallback mapping or ID
+  is permitted.
+
+## 16. V2 reference ownership
+
+The following additive rules apply only to explicitly selected V2 `(2,2)`
+records. V1 records retain §10 unchanged.
+
+- Every resolved reference emits an edge whose `call_site` occurs in the
+  target symbol's `call_sites`; it does not occur in any other symbol's
+  `call_sites`.
+- Every reference remains represented by its edge. An `ambiguous`,
+  `unresolved`, or `dynamic` reference also retains its diagnostic.
+- An `ambiguous`, `unresolved`, or `dynamic` reference never occurs in any
+  symbol's `call_sites`; in particular, no candidate acquires an incoming
+  resolved call site.
+
+## 17. V2 diagnostic equivalence and non-normative prose
+
+The following additive rules apply only to explicitly selected V2 `(2,2)`
+records. V1 records retain §§5–6 and §11 unchanged.
+
+- V2 diagnostic records retain the structured fields `code`, `message`,
+  `path`, `start`, and `end`; V2 stderr error documents retain `kind`, `code`,
+  and `message`. An optional string `explanation` is permitted in either form.
+  `message` and `explanation` are non-normative prose. Diagnostic `code` and
+  locations, error `kind` and `code`, both schemas, and exit status remain
+  normative.
+- Two V2 outputs are contract-equivalent when their exits, structured
+  diagnostic fields, and structured error fields match, irrespective of
+  message/explanation prose and of order within diagnostics with identical
+  normative sort keys. A difference in any normative field or exit is not
+  equivalent.
+- V2 diagnostics are sorted by `(path, start, end, code)` with the existing
+  null-first location semantics. `message` and `explanation` are not sort keys.
+  Diagnostics with identical normative sort keys form a contract-equivalent tie
+  class; no cross-implementation order is required within that class.
+- This equivalence rule does not require exact reference output bytes or
+  digests to match when only non-normative prose differs. V1 output-byte and
+  canonical-hash rules remain unchanged.
+
+## 18. V2 conformance versus reference snapshots
+
+The following additive rules apply only to explicitly selected V2 `(2,2)`
+artifacts. V1 records and vectors retain §§12–14 unchanged.
+
+- Contract-conformance expectations and reference-implementation snapshots
+  are separate artifacts. Conformance expectations identify normative fields,
+  ordering, and equivalence; they never require an exact reference snapshot.
+- Every reference snapshot is explicitly non-normative and pins its own exact
+  output value, including message/explanation prose and array order. Its
+  canonical SHA-256 is computed over the raw RFC 8785 serialization of that
+  exact value without a framing LF; its framed-output SHA-256 is computed over
+  the §12 bytes.
+- Reference snapshots do not require cross-implementation output-byte or
+  digest equality when non-normative prose differs. Conformance remains based
+  on normative fields and tie-class equivalence.
+- A reference snapshot cannot be labeled normative or used as a conformance
+  requirement; doing so invalidates the V2 artifact.

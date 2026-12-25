@@ -12,14 +12,19 @@ serialization (§7.5, §8.4, §12, §13).
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import re
 from pathlib import Path
 
 import pytest
-
-from manifest_validation import ManifestError, framed_bytes_sha256, validate_case
+from manifest_validation import (
+    ManifestError,
+    framed_bytes_sha256,
+    validate_case,
+    validate_v2_reference_vectors,
+)
 
 TESTS = Path(__file__).resolve().parent
 MANIFESTS = TESTS / "fixtures" / "manifests"
@@ -362,3 +367,33 @@ def test_all_manifests_reject_structural_corruption() -> None:
         broken = _load(DYNAMIC)
         del broken["expectation"]
         validate_case(broken)
+
+
+# claim: issue-8-EXT-3/4.a/test_ext3_unresolved_and_dynamic_have_no_incoming_call_site
+# claim text: Unresolved and dynamic references receive no incoming resolved
+#   call site and retain their edges and diagnostics.
+# scenario: Scenario: Unresolved and dynamic references never gain incoming resolved call sites
+#   Given a reference with resolution state unresolved or dynamic
+#   When the maintainer publishes the target corpus
+#   Then no incoming resolved call site is assigned for the reference
+#   And the reference remains represented by its edge or diagnostic record
+def test_ext3_unresolved_and_dynamic_have_no_incoming_call_site() -> None:
+    document = _load(TESTS / "synthetic" / "v2" / "reference-ownership-vectors.json")
+    validate_v2_reference_vectors(document)
+    for state in ("unresolved", "dynamic"):
+        reference = next(
+            reference for reference in document["references"] if reference["edge"]["state"] == state
+        )
+        site = reference["edge"]["call_site"]
+        assert all(site not in symbol["call_sites"] for symbol in document["symbols"])
+        assert reference["diagnostic"]["code"] == f"{state}_reference"
+
+        invalid = copy.deepcopy(document)
+        source = next(
+            symbol
+            for symbol in invalid["symbols"]
+            if symbol["id"] == reference["edge"]["source_id"]
+        )
+        source["call_sites"].append(site)
+        with pytest.raises(ManifestError, match="uncertain reference"):
+            validate_v2_reference_vectors(invalid)

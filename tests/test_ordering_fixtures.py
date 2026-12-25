@@ -1,26 +1,35 @@
 """Contract-only edge, diagnostic, and output ordering corpus tests.
 
 Claim blocks are emitted from .todo/specs/issue-1.feature
-("Publish edge, diagnostic, and output ordering cases") and validate against
-design/cli-json-contract.md §2, §5, §9–§12. No runtime CLI or resolver
-behavior is implemented; every expectation is contract-derived data validated
-by tests/manifest_validation.py. Sort tuples, null-first placements, symbol
-IDs, and framed-output bytes are independently re-derived (ADR 002, RFC 8785
+("Publish edge, diagnostic, and output ordering cases") and
+.todo/specs/issue-8.feature, and validate against design/cli-json-contract.md
+§§2, 5, 9–12, and 17. No runtime CLI or resolver behavior is implemented;
+every expectation is contract-derived data validated by
+tests/manifest_validation.py. Sort tuples, null-first placements, symbol IDs,
+and framed-output bytes are independently re-derived (ADR 002, RFC 8785
 §7.5, §9, §10, §11.2, §12).
 """
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 from pathlib import Path
 
-from manifest_validation import framed_bytes_sha256, validate_case
+import pytest
+from manifest_validation import (
+    ManifestError,
+    framed_bytes_sha256,
+    validate_case,
+    validate_v2_diagnostic_vectors,
+)
 
 TESTS = Path(__file__).resolve().parent
 FIXTURES = TESTS / "fixtures"
 MANIFESTS = FIXTURES / "manifests"
 ORDERING = FIXTURES / "sources" / "ordering"
+V2_VECTORS = TESTS / "synthetic" / "v2" / "diagnostic-conformance-vectors.json"
 
 GOLDENS = tuple(
     MANIFESTS / f"{name}.json"
@@ -273,3 +282,38 @@ def test_bvr_data4_diagnostic_fields_exact() -> None:
     assert {d["path"] is None for d in diag["diagnostics"]} == {True, False}
     for d in diag["diagnostics"]:
         assert (d["path"] is None) == (d["start"] is None) == (d["end"] is None)
+
+
+# claim: issue-8-BR-6/Q2-A/test_br6_non_normative_diagnostic_ties_have_no_required_order
+# claim text: Message is excluded from normative diagnostic sort keys;
+#   non-normative ties have no required cross-implementation order.
+# scenario: Scenario: Non-normative diagnostic ties have no cross-implementation order
+#   Given diagnostics differ only in non-normative fields including message
+#   When diagnostics are ordered for contract conformance
+#   Then message is excluded from normative diagnostic sort keys
+#   And the diagnostics form a contract-equivalent tie class
+#   And no cross-implementation order requirement applies within the tie class
+def test_br6_non_normative_diagnostic_ties_have_no_required_order() -> None:
+    document = _load(V2_VECTORS)
+    validate_v2_diagnostic_vectors(document)
+    tie = document["tie_classes"][0]
+    assert tie["sort_key"] == ["path", "start", "end", "code"]
+    assert tie["required_order"] is False
+    first, second = tie["diagnostics"]
+    assert first["message"] != second["message"]
+    assert first["explanation"] != second["explanation"]
+    for field in ("code", "path", "start", "end"):
+        assert first[field] == second[field]
+
+    reversed_document = copy.deepcopy(document)
+    reversed_document["tie_classes"][0]["diagnostics"].reverse()
+    validate_v2_diagnostic_vectors(reversed_document)
+
+    invalid = copy.deepcopy(document)
+    invalid["tie_classes"][0]["sort_key"].append("message")
+    with pytest.raises(ManifestError, match="exclude message"):
+        validate_v2_diagnostic_vectors(invalid)
+    invalid = copy.deepcopy(document)
+    invalid["tie_classes"][0]["required_order"] = True
+    with pytest.raises(ManifestError, match="cross-implementation order"):
+        validate_v2_diagnostic_vectors(invalid)

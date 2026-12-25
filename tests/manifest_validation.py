@@ -1,4 +1,4 @@
-"""Contract-only manifest validation foundation (unit-004).
+"""Contract-only manifest validation foundation.
 
 Validates version-selected behavioral case manifests against the normative
 rules in design/cli-json-contract.md §4 (explicit schema/query versions),
@@ -28,6 +28,61 @@ class ManifestError(ValueError):
 def _require(condition: bool, message: str) -> None:
     if not condition:
         raise ManifestError(message)
+
+
+_RFC8785_SAFE_MAX = 2**53 - 1
+_RFC8785_ESCAPES = {
+    '"': '\\"',
+    "\\": "\\\\",
+    "\n": "\\n",
+    "\r": "\\r",
+    "\t": "\\t",
+    "\b": "\\b",
+    "\f": "\\f",
+}
+
+
+def _rfc8785_string(value: str) -> str:
+    parts = []
+    for char in value:
+        if char in _RFC8785_ESCAPES:
+            parts.append(_RFC8785_ESCAPES[char])
+        elif ord(char) < 0x20:
+            parts.append(f"\\u{ord(char):04x}")
+        else:
+            parts.append(char)
+    return '"' + "".join(parts) + '"'
+
+
+def _rfc8785(value: Any) -> str:
+    """Serialize the JSON subset used by the contract as raw RFC 8785."""
+    if value is True:
+        return "true"
+    if value is False:
+        return "false"
+    if value is None:
+        return "null"
+    if isinstance(value, str):
+        return _rfc8785_string(value)
+    if isinstance(value, int):
+        _require(
+            -_RFC8785_SAFE_MAX <= value <= _RFC8785_SAFE_MAX,
+            "RFC 8785 integer is outside the interoperable safe range",
+        )
+        return str(value)
+    if isinstance(value, list):
+        return "[" + ",".join(_rfc8785(item) for item in value) + "]"
+    if isinstance(value, dict):
+        _require(all(isinstance(key, str) for key in value), "RFC 8785 keys must be strings")
+        keys = sorted(value, key=lambda key: key.encode("utf-16-be"))
+        return "{" + ",".join(
+            _rfc8785_string(key) + ":" + _rfc8785(value[key]) for key in keys
+        ) + "}"
+    raise TypeError(f"not JSON: {type(value)}")
+
+
+def _rfc8785_sha256(value: Any) -> str:
+    return hashlib.sha256(_rfc8785(value).encode("utf-8")).hexdigest()
 
 
 def load_json(path: Path) -> Any:
@@ -159,7 +214,10 @@ def validate_migration(
         "affected goldens must change in the same review",
     )
     reviewed_by = draft.get("reviewed_by")
-    _require(isinstance(reviewed_by, str) and reviewed_by, "migration manifest needs a review record")
+    _require(
+        isinstance(reviewed_by, str) and reviewed_by,
+        "migration manifest needs a review record",
+    )
 
     _require(
         isinstance(draft.get("from_version"), int) and isinstance(draft.get("to_version"), int),
@@ -201,6 +259,709 @@ def validate_migration(
         set(draft["goldens_changed"]) == changed_ids,
         "listed deltas must match exactly the changed fixtures",
     )
+
+
+def _version_pair(value: Any, field: str) -> tuple[int, int]:
+    """Return an explicit ``(schema_version, query_version)`` pair."""
+    _require(isinstance(value, dict), f"{field} must be an explicit version object")
+    _require(
+        set(value) == {"schema_version", "query_version"},
+        f"{field} must contain exactly schema_version and query_version",
+    )
+    schema_version = value["schema_version"]
+    query_version = value["query_version"]
+    _require(
+        isinstance(schema_version, int)
+        and not isinstance(schema_version, bool)
+        and isinstance(query_version, int)
+        and not isinstance(query_version, bool),
+        f"{field} versions must be explicit integers",
+    )
+    return schema_version, query_version
+
+
+def _case_version_pair(case: Any, field: str) -> tuple[int, int]:
+    _require(isinstance(case, dict), f"{field} must be an object")
+    return _version_pair(
+        {
+            "schema_version": case.get("schema_version"),
+            "query_version": case.get("query_version"),
+        },
+        field,
+    )
+
+
+def validate_v2_selection(prior_version: Any, target_version: Any) -> None:
+    """Validate the approved explicit V1 prior and V2 target selection."""
+    prior = _version_pair(prior_version, "prior_version")
+    target = _version_pair(target_version, "target_version")
+    _require(prior == (1, 1), "prior corpus must be explicitly V1 (1,1)")
+    _require(target == (2, 2), "target corpus must be explicitly V2 (2,2)")
+
+
+def validate_v2_migration(
+    draft: dict[str, Any],
+    prior_cases: dict[str, Any],
+    changed_cases: dict[str, Any],
+    prior_bytes: dict[str, bytes],
+    changed_bytes: dict[str, bytes],
+) -> None:
+    """Validate a synthetic V1-to-V2 migration and its per-fixture deltas.
+
+    A record that remains V1 must be unchanged semantically and byte-for-byte.
+    A changed or added target record must be explicitly V2 and have matching
+    semantic and byte delta entries. The byte mappings make byte-only deltas
+    observable instead of inferring them from parsed JSON equality.
+    """
+    validate_v2_selection(draft.get("prior_version"), draft.get("target_version"))
+    _require(draft.get("contract_changed") is True, "contract must change with goldens")
+    goldens_changed = draft.get("goldens_changed")
+    _require(
+        isinstance(goldens_changed, list)
+        and goldens_changed
+        and all(isinstance(fixture, str) and fixture for fixture in goldens_changed)
+        and len(set(goldens_changed)) == len(goldens_changed),
+        "affected goldens must be a non-empty list of unique fixture IDs",
+    )
+    reviewed_by = draft.get("reviewed_by")
+    _require(
+        isinstance(reviewed_by, str) and reviewed_by,
+        "migration manifest needs a review record",
+    )
+    review_outcome = draft.get("review_outcome")
+    _require(
+        isinstance(review_outcome, str) and review_outcome,
+        "migration manifest needs a review outcome",
+    )
+
+    deltas = draft.get("deltas")
+    _require(isinstance(deltas, list) and deltas, "every intended delta must be listed")
+    entries: dict[str, dict[str, Any]] = {}
+    for delta in deltas:
+        _require(
+            isinstance(delta, dict) and set(delta) == {"fixture", "semantic", "bytes"},
+            "each delta must contain exactly fixture, semantic, and bytes",
+        )
+        fixture = delta["fixture"]
+        _require(
+            isinstance(fixture, str) and fixture and fixture not in entries,
+            "delta fixture IDs must be unique non-empty strings",
+        )
+        for field in ("semantic", "bytes"):
+            _require(
+                isinstance(delta[field], list)
+                and all(isinstance(item, str) and item for item in delta[field]),
+                f"delta {field} must be a list of non-empty strings",
+            )
+        entries[fixture] = delta
+
+    prior_ids = set(prior_cases)
+    changed_ids = set(changed_cases)
+    missing_prior = sorted(prior_ids - changed_ids)
+    _require(not missing_prior, f"prior-version data must remain present: {missing_prior}")
+    _require(set(prior_bytes) == prior_ids, "prior byte corpus must cover every prior fixture")
+    _require(
+        set(changed_bytes) == changed_ids,
+        "target byte corpus must cover every target fixture",
+    )
+
+    actual_deltas: dict[str, tuple[bool, bool]] = {}
+    for fixture in sorted(changed_ids):
+        target_case = changed_cases[fixture]
+        target_pair = _case_version_pair(target_case, f"target case {fixture}")
+        if fixture in prior_cases:
+            prior_pair = _case_version_pair(prior_cases[fixture], f"prior case {fixture}")
+            _require(prior_pair == (1, 1), f"prior case {fixture} must be V1 (1,1)")
+            semantic_delta = prior_cases[fixture] != target_case
+            byte_delta = prior_bytes[fixture] != changed_bytes[fixture]
+            if target_pair == (1, 1):
+                _require(
+                    not semantic_delta and not byte_delta,
+                    f"prior-version data for {fixture} must remain unchanged",
+                )
+            else:
+                _require(
+                    target_pair == (2, 2),
+                    f"target case {fixture} must be explicitly V2 (2,2)",
+                )
+        else:
+            _require(
+                target_pair == (2, 2),
+                f"target case {fixture} must be explicitly V2 (2,2)",
+            )
+            semantic_delta = True
+            byte_delta = True
+        if semantic_delta or byte_delta:
+            actual_deltas[fixture] = (semantic_delta, byte_delta)
+
+    _require(
+        set(goldens_changed) == set(actual_deltas),
+        "listed goldens must match exactly the changed fixtures",
+    )
+    _require(
+        set(entries) == set(actual_deltas),
+        "every semantic or byte delta must be listed; unlisted behavior remains unchanged",
+    )
+    for fixture, (semantic_delta, byte_delta) in actual_deltas.items():
+        entry = entries[fixture]
+        _require(
+            bool(entry["semantic"]) == semantic_delta,
+            f"semantic delta for {fixture} must be listed accurately",
+        )
+        _require(
+            bool(entry["bytes"]) == byte_delta,
+            f"byte delta for {fixture} must be listed accurately",
+        )
+
+
+V2_GRAMMAR_PINS = {
+    "tree-sitter": "0.27.0",
+    "tree-sitter-python": "0.25.0",
+}
+V2_PYTHON_KIND_MAPPING = {
+    "decorated_definition": "unwrap",
+    "class_definition": "class",
+    "function_definition": {"class_block": "method", "other": "function"},
+}
+
+
+def validate_v2_kind_vectors(document: dict[str, Any]) -> None:
+    """Validate the published V2 Python pins, mapping, and vector envelope."""
+    _require(isinstance(document, dict), "V2 kind vector document must be an object")
+    _require(
+        document.get("schema_version") == 2 and document.get("query_version") == 2,
+        "V2 kind vectors require explicit (2,2) versions",
+    )
+    _require(document.get("language") == "python", "V2 kind vectors must be Python")
+    _require(
+        document.get("grammar") == V2_GRAMMAR_PINS,
+        "V2 grammar versions must be explicitly pinned",
+    )
+    _require(
+        document.get("mapping") == V2_PYTHON_KIND_MAPPING,
+        "V2 Python node-to-kind mapping must be explicitly pinned",
+    )
+    vectors = document.get("vectors")
+    _require(isinstance(vectors, list) and vectors, "V2 kind vectors must be a non-empty list")
+    required = {
+        "name",
+        "source",
+        "symbol",
+        "qualified_name",
+        "path",
+        "kind",
+        "start",
+        "id",
+    }
+    names = set()
+    for vector in vectors:
+        _require(
+            isinstance(vector, dict) and set(vector) == required,
+            "each V2 vector must contain exactly the kind/ID fields",
+        )
+        _require(
+            isinstance(vector["name"], str) and vector["name"] and vector["name"] not in names,
+            "V2 vector names must be unique non-empty strings",
+        )
+        names.add(vector["name"])
+        for field in ("source", "symbol", "qualified_name", "path"):
+            _require(
+                isinstance(vector[field], str) and vector[field],
+                f"V2 vector {field} must be a non-empty string",
+            )
+        _require(vector["kind"] in {"class", "method", "function"}, "invalid V2 kind")
+        _require(
+            isinstance(vector["id"], str) and SHA256_RE.fullmatch(vector["id"]),
+            "V2 vector ID must be a lowercase SHA-256 hex digest",
+        )
+        start = vector["start"]
+        _require(
+            isinstance(start, dict)
+            and set(start) == {"row", "col", "offset"}
+            and all(
+                isinstance(start[key], int)
+                and not isinstance(start[key], bool)
+                and start[key] >= 0
+                for key in start
+            ),
+            "V2 vector start must contain non-negative integer row, col, and offset",
+        )
+
+
+def _validate_v2_location(value: Any, field: str) -> None:
+    _require(
+        isinstance(value, dict) and set(value) == {"path", "start", "end"},
+        f"{field} must be a location object",
+    )
+    _require(
+        isinstance(value["path"], str) and value["path"],
+        f"{field}.path must be a non-empty string",
+    )
+    for boundary in ("start", "end"):
+        point = value[boundary]
+        _require(
+            isinstance(point, dict) and set(point) == {"row", "col", "offset"},
+            f"{field}.{boundary} must contain row, col, and offset",
+        )
+        _require(
+            all(
+                isinstance(point[key], int)
+                and not isinstance(point[key], bool)
+                and point[key] >= 0
+                for key in point
+            ),
+            f"{field}.{boundary} coordinates must be non-negative integers",
+        )
+
+
+def validate_v2_reference_vectors(document: dict[str, Any]) -> None:
+    """Validate V2 resolved/uncertain reference ownership and retention."""
+    _require(isinstance(document, dict), "V2 reference vectors must be an object")
+    _require(
+        document.get("schema_version") == 2 and document.get("query_version") == 2,
+        "V2 reference vectors require explicit (2,2) versions",
+    )
+    symbols = document.get("symbols")
+    _require(isinstance(symbols, list) and symbols, "V2 symbols must be a non-empty list")
+    symbol_ids: set[str] = set()
+    for symbol in symbols:
+        _require(
+            isinstance(symbol, dict) and set(symbol) == {"symbol", "id", "call_sites"},
+            "each V2 symbol must contain exactly symbol, id, and call_sites",
+        )
+        _require(
+            isinstance(symbol["symbol"], str) and symbol["symbol"],
+            "V2 symbol names must be non-empty strings",
+        )
+        symbol_id = symbol["id"]
+        _require(
+            isinstance(symbol_id, str) and SHA256_RE.fullmatch(symbol_id),
+            "V2 symbol IDs must be lowercase SHA-256 hex digests",
+        )
+        _require(symbol_id not in symbol_ids, "V2 symbol IDs must be unique")
+        symbol_ids.add(symbol_id)
+        _require(isinstance(symbol["call_sites"], list), "V2 call_sites must be arrays")
+        for site in symbol["call_sites"]:
+            _validate_v2_location(site, f"V2 symbol {symbol_id} call site")
+
+    references = document.get("references")
+    _require(
+        isinstance(references, list) and references,
+        "V2 references must be a non-empty list",
+    )
+    reference_names: set[str] = set()
+    for reference in references:
+        _require(
+            isinstance(reference, dict) and set(reference) == {"name", "edge", "diagnostic"},
+            "each V2 reference must contain exactly name, edge, and diagnostic",
+        )
+        name = reference["name"]
+        _require(
+            isinstance(name, str) and name and name not in reference_names,
+            "V2 reference names must be unique non-empty strings",
+        )
+        reference_names.add(name)
+        edge = reference["edge"]
+        _require(
+            isinstance(edge, dict)
+            and set(edge) == {"source_id", "state", "target_id", "call_site"},
+            f"reference {name} must retain its edge representation",
+        )
+        _require(
+            isinstance(edge["source_id"], str) and edge["source_id"] in symbol_ids,
+            f"reference {name} source_id must identify a published symbol",
+        )
+        state = edge["state"]
+        _require(
+            isinstance(state, str) and state in {"resolved", "ambiguous", "unresolved", "dynamic"},
+            f"reference {name} has an invalid resolution state",
+        )
+        _validate_v2_location(edge["call_site"], f"reference {name} call_site")
+        if state == "resolved":
+            _require(
+                isinstance(edge["target_id"], str) and edge["target_id"] in symbol_ids,
+                f"resolved reference {name} must identify its target symbol",
+            )
+        else:
+            _require(
+                edge["target_id"] is None,
+                f"uncertain reference {name} target_id must be null",
+            )
+            diagnostic = reference["diagnostic"]
+            _require(
+                isinstance(diagnostic, dict)
+                and set(diagnostic) == {"code", "message", "path", "start", "end"},
+                f"uncertain reference {name} must retain its diagnostic",
+            )
+            _require(
+                diagnostic["code"] == f"{state}_reference",
+                f"uncertain reference {name} diagnostic code must match its state",
+            )
+            _require(
+                isinstance(diagnostic["message"], str) and diagnostic["message"],
+                f"uncertain reference {name} diagnostic message must be non-empty",
+            )
+            _require(
+                all(
+                    diagnostic[key] == edge["call_site"][key]
+                    for key in ("path", "start", "end")
+                ),
+                f"uncertain reference {name} diagnostic must retain its call-site location",
+            )
+
+        actual_owners = [
+            symbol["id"]
+            for symbol in symbols
+            for site in symbol["call_sites"]
+            if site == edge["call_site"]
+        ]
+        if state == "resolved":
+            _require(
+                actual_owners == [edge["target_id"]],
+                f"resolved incoming reference {name} must appear only in target call_sites",
+            )
+        else:
+            _require(
+                not actual_owners,
+                f"uncertain reference {name} must not appear in any call_sites",
+            )
+
+
+def _validate_v2_diagnostic(diagnostic: Any, field: str) -> None:
+    required = {"code", "message", "path", "start", "end"}
+    allowed = required | {"explanation"}
+    _require(
+        isinstance(diagnostic, dict)
+        and required <= diagnostic.keys()
+        and set(diagnostic) <= allowed,
+        f"{field} must retain the V2 diagnostic schema",
+    )
+    for key in ("code", "message"):
+        _require(
+            isinstance(diagnostic[key], str) and diagnostic[key],
+            f"{field}.{key} must be a non-empty string",
+        )
+    if "explanation" in diagnostic:
+        _require(
+            isinstance(diagnostic["explanation"], str),
+            f"{field}.explanation must be a string",
+        )
+
+    path = diagnostic["path"]
+    start = diagnostic["start"]
+    end = diagnostic["end"]
+    if path is None:
+        _require(start is None and end is None, f"{field} query-level location must be null")
+        return
+    _require(isinstance(path, str) and path, f"{field}.path must be a non-empty string or null")
+    if start is None or end is None:
+        _require(start is None and end is None, f"{field} location span must be null or complete")
+        return
+    _validate_v2_location({"path": path, "start": start, "end": end}, field)
+
+
+def _validate_v2_error(error: Any, field: str) -> None:
+    required = {"kind", "code", "message"}
+    allowed = required | {"explanation"}
+    _require(
+        isinstance(error, dict) and required <= error.keys() and set(error) <= allowed,
+        f"{field} must retain the V2 error schema",
+    )
+    _require(
+        error["kind"] in {"usage", "operational"},
+        f"{field}.kind must be usage or operational",
+    )
+    for key in ("code", "message"):
+        _require(
+            isinstance(error[key], str) and error[key],
+            f"{field}.{key} must be a non-empty string",
+        )
+    if "explanation" in error:
+        _require(
+            isinstance(error["explanation"], str),
+            f"{field}.explanation must be a string",
+        )
+
+
+def _v2_error_identity(error: dict[str, Any] | None) -> str | None:
+    if error is None:
+        return None
+    return json.dumps(
+        {key: error[key] for key in ("kind", "code")},
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+    )
+
+
+def _v2_diagnostic_sort_key(diagnostic: dict[str, Any]) -> tuple:
+    def part(value: Any) -> tuple:
+        if value is None:
+            return (0, "")
+        if isinstance(value, dict):
+            value = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+        return (1, value)
+
+    return (
+        part(diagnostic["path"]),
+        part(diagnostic["start"]),
+        part(diagnostic["end"]),
+        diagnostic["code"],
+    )
+
+
+def _v2_diagnostic_identity(diagnostic: dict[str, Any]) -> str:
+    return json.dumps(
+        {key: diagnostic[key] for key in ("code", "path", "start", "end")},
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+    )
+
+
+def validate_v2_diagnostic_vectors(document: dict[str, Any]) -> None:
+    """Validate V2 prose equivalence and non-normative diagnostic ties."""
+    _require(isinstance(document, dict), "V2 diagnostic vectors must be an object")
+    _require(
+        document.get("schema_version") == 2 and document.get("query_version") == 2,
+        "V2 diagnostic vectors require explicit (2,2) versions",
+    )
+
+    cases = document.get("equivalence_cases")
+    _require(isinstance(cases, list) and cases, "V2 equivalence cases must be a non-empty list")
+    names: set[str] = set()
+    for case in cases:
+        _require(
+            isinstance(case, dict) and set(case) == {"name", "left", "right"},
+            "each V2 equivalence case must contain exactly name, left, and right",
+        )
+        name = case["name"]
+        _require(
+            isinstance(name, str) and name and name not in names,
+            "V2 equivalence case names must be unique non-empty strings",
+        )
+        names.add(name)
+        outputs = []
+        for side in ("left", "right"):
+            output = case[side]
+            _require(
+                isinstance(output, dict) and set(output) == {"exit", "diagnostics", "error"},
+                f"V2 equivalence {name} {side} must contain exit, diagnostics, and error",
+            )
+            exit_value = output["exit"]
+            _require(
+                isinstance(exit_value, int)
+                and not isinstance(exit_value, bool)
+                and exit_value in EXIT_VALUES,
+                f"V2 equivalence {name} has an invalid exit",
+            )
+            diagnostics = output["diagnostics"]
+            _require(
+                isinstance(diagnostics, list),
+                f"V2 equivalence {name} diagnostics must be arrays",
+            )
+            error = output["error"]
+            if error is not None:
+                _validate_v2_error(error, f"V2 equivalence {name} {side} error")
+                _require(
+                    not diagnostics,
+                    f"V2 equivalence {name} stderr error must not have result diagnostics",
+                )
+            for index, diagnostic in enumerate(diagnostics):
+                _validate_v2_diagnostic(
+                    diagnostic, f"V2 equivalence {name} {side} diagnostic {index}"
+                )
+            keys = [_v2_diagnostic_sort_key(diagnostic) for diagnostic in diagnostics]
+            _require(
+                keys == sorted(keys),
+                f"V2 equivalence {name} must use normative diagnostic ordering",
+            )
+            outputs.append(output)
+        _require(
+            outputs[0]["exit"] == outputs[1]["exit"],
+            f"V2 equivalence {name} must preserve exit",
+        )
+        _require(
+            sorted(_v2_diagnostic_identity(d) for d in outputs[0]["diagnostics"])
+            == sorted(_v2_diagnostic_identity(d) for d in outputs[1]["diagnostics"]),
+            f"V2 equivalence {name} must preserve normative diagnostic fields",
+        )
+        _require(
+            _v2_error_identity(outputs[0]["error"])
+            == _v2_error_identity(outputs[1]["error"]),
+            f"V2 equivalence {name} must preserve normative error fields",
+        )
+
+    tie_classes = document.get("tie_classes")
+    _require(
+        isinstance(tie_classes, list) and tie_classes,
+        "V2 tie classes must be a non-empty list",
+    )
+    tie_names: set[str] = set()
+    for tie in tie_classes:
+        _require(
+            isinstance(tie, dict)
+            and set(tie) == {"name", "sort_key", "required_order", "diagnostics"},
+            "each V2 tie class must contain name, sort_key, required_order, and diagnostics",
+        )
+        name = tie["name"]
+        _require(
+            isinstance(name, str) and name and name not in tie_names,
+            "V2 tie-class names must be unique non-empty strings",
+        )
+        tie_names.add(name)
+        _require(
+            tie["sort_key"] == ["path", "start", "end", "code"],
+            "V2 normative diagnostic sort key must exclude message",
+        )
+        _require(
+            tie["required_order"] is False,
+            "V2 tie classes must not require cross-implementation order",
+        )
+        diagnostics = tie["diagnostics"]
+        _require(
+            isinstance(diagnostics, list) and diagnostics,
+            "V2 tie-class diagnostics must be non-empty",
+        )
+        for index, diagnostic in enumerate(diagnostics):
+            _validate_v2_diagnostic(diagnostic, f"V2 tie class {name} diagnostic {index}")
+        identities = {_v2_diagnostic_identity(diagnostic) for diagnostic in diagnostics}
+        _require(
+            len(identities) == 1,
+            f"V2 tie class {name} must differ only in non-normative fields",
+        )
+
+
+def _validate_v2_snapshot_output(output: Any, field: str) -> None:
+    _require(
+        isinstance(output, dict) and set(output) == {"exit", "diagnostics", "error"},
+        f"{field} must contain exactly exit, diagnostics, and error",
+    )
+    exit_value = output["exit"]
+    _require(
+        isinstance(exit_value, int)
+        and not isinstance(exit_value, bool)
+        and exit_value in EXIT_VALUES,
+        f"{field} has an invalid exit",
+    )
+    diagnostics = output["diagnostics"]
+    _require(isinstance(diagnostics, list), f"{field} diagnostics must be an array")
+    error = output["error"]
+    if error is not None:
+        _validate_v2_error(error, f"{field} error")
+        _require(not diagnostics, f"{field} stderr error must not have result diagnostics")
+    for index, diagnostic in enumerate(diagnostics):
+        _validate_v2_diagnostic(diagnostic, f"{field} diagnostic {index}")
+    keys = [_v2_diagnostic_sort_key(diagnostic) for diagnostic in diagnostics]
+    _require(keys == sorted(keys), f"{field} must use normative diagnostic ordering")
+
+
+def validate_v2_reference_snapshots(document: dict[str, Any]) -> None:
+    """Validate separate V2 conformance expectations and exact snapshots (§18)."""
+    _require(isinstance(document, dict), "V2 reference snapshot document must be an object")
+    _require(
+        set(document)
+        == {
+            "schema_version",
+            "query_version",
+            "conformance_expectations",
+            "reference_snapshots",
+        },
+        "V2 reference snapshot document has an invalid artifact layout",
+    )
+    _require(
+        document["schema_version"] == 2 and document["query_version"] == 2,
+        "V2 reference snapshots require explicit (2,2) versions",
+    )
+
+    conformance = document["conformance_expectations"]
+    conformance_fields = {
+        "kind",
+        "normative",
+        "normative_fields",
+        "error_normative_fields",
+        "sort_key",
+        "tie_order_required",
+        "cross_implementation_output_bytes_required",
+        "cross_implementation_digest_required",
+    }
+    _require(
+        isinstance(conformance, dict) and set(conformance) == conformance_fields,
+        "V2 conformance expectations have an invalid schema",
+    )
+    _require(
+        conformance["kind"] == "contract-conformance" and conformance["normative"] is True,
+        "V2 conformance expectations must be normative contract-conformance",
+    )
+    _require(
+        conformance["normative_fields"] == ["exit", "code", "path", "start", "end"],
+        "V2 conformance must retain normative diagnostic fields",
+    )
+    _require(
+        conformance["error_normative_fields"] == ["kind", "code"],
+        "V2 conformance must retain normative error fields",
+    )
+    _require(
+        conformance["sort_key"] == ["path", "start", "end", "code"],
+        "V2 normative diagnostic sort key must exclude message",
+    )
+    _require(
+        conformance["tie_order_required"] is False,
+        "V2 conformance must not require cross-implementation tie order",
+    )
+    _require(
+        conformance["cross_implementation_output_bytes_required"] is False,
+        "V2 conformance must not require cross-implementation output-byte equality",
+    )
+    _require(
+        conformance["cross_implementation_digest_required"] is False,
+        "V2 conformance must not require cross-implementation digest equality",
+    )
+
+    snapshots = document["reference_snapshots"]
+    _require(
+        isinstance(snapshots, list) and snapshots,
+        "V2 reference snapshots must be a non-empty list",
+    )
+    names: set[str] = set()
+    snapshot_fields = {
+        "name",
+        "normative",
+        "output",
+        "canonical_sha256",
+        "framed_output_sha256",
+    }
+    for snapshot in snapshots:
+        _require(
+            isinstance(snapshot, dict) and set(snapshot) == snapshot_fields,
+            "each V2 reference snapshot must contain exactly its name, status, output, and digests",
+        )
+        name = snapshot["name"]
+        _require(
+            isinstance(name, str) and name and name not in names,
+            "V2 reference snapshot names must be unique non-empty strings",
+        )
+        names.add(name)
+        _require(
+            snapshot["normative"] is False,
+            "V2 reference snapshots must be explicitly non-normative",
+        )
+        field = f"V2 reference snapshot {name}"
+        _validate_v2_snapshot_output(snapshot["output"], field)
+        for digest_field in ("canonical_sha256", "framed_output_sha256"):
+            _require(
+                isinstance(snapshot[digest_field], str)
+                and SHA256_RE.fullmatch(snapshot[digest_field]),
+                f"{field} {digest_field} must be a lowercase SHA-256 digest",
+            )
+        _require(
+            snapshot["canonical_sha256"] == _rfc8785_sha256(snapshot["output"]),
+            f"{field} canonical digest must hash the exact reference value",
+        )
+        _require(
+            snapshot["framed_output_sha256"] == framed_bytes_sha256(snapshot["output"]),
+            f"{field} framed digest must hash the exact reference value",
+        )
 
 
 # §14, EXT-1: a missing-answer draft marks each affected section
