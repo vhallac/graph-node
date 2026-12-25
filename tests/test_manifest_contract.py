@@ -1,8 +1,9 @@
-"""Contract-only manifest and independent-validation foundation tests (unit-004).
+"""Contract-only manifest and independent-validation foundation tests.
 
 Claim blocks are emitted from .todo/specs/issue-1.feature
-("Establish manifest and independent-validation foundations") and validate
-against design/cli-json-contract.md §4, §5, §6, §11, §12, and §14. No runtime
+("Establish manifest and independent-validation foundations") and
+.todo/specs/issue-8.feature, and validate against design/cli-json-contract.md
+§4, §5, §6, §11, §12, and §14. No runtime
 CLI or resolver behavior is implemented; all expectations are contract-derived
 data validated by tests/manifest_validation.py.
 """
@@ -14,8 +15,13 @@ import json
 from pathlib import Path
 
 import pytest
-
-from manifest_validation import ManifestError, validate_case, validate_migration
+from manifest_validation import (
+    ManifestError,
+    validate_case,
+    validate_migration,
+    validate_v2_migration,
+    validate_v2_selection,
+)
 
 TESTS = Path(__file__).resolve().parent
 FOUNDATION = TESTS / "fixtures" / "manifests" / "direct-call-minimal.json"
@@ -24,6 +30,28 @@ SYNTHETIC = TESTS / "synthetic"
 
 def _load(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _json_bytes(value: dict) -> bytes:
+    return json.dumps(value, sort_keys=True, separators=(",", ":")).encode("utf-8")
+
+
+def _v2_migration_inputs() -> tuple[dict, dict, dict, dict[str, bytes], dict[str, bytes]]:
+    prior_case = _load(FOUNDATION)
+    target_case = _load(SYNTHETIC / "migration" / "v2-target.json")
+    validate_case(target_case)
+    prior = {"foundation/direct-call-minimal": prior_case}
+    changed = {
+        "foundation/direct-call-minimal": copy.deepcopy(prior_case),
+        "synthetic/v2-target": target_case,
+    }
+    prior_bytes = {"foundation/direct-call-minimal": _json_bytes(prior_case)}
+    changed_bytes = {
+        "foundation/direct-call-minimal": _json_bytes(changed["foundation/direct-call-minimal"]),
+        "synthetic/v2-target": _json_bytes(target_case),
+    }
+    draft = _load(SYNTHETIC / "migration" / "migration-v2-good.json")
+    return draft, prior, changed, prior_bytes, changed_bytes
 
 
 # claim: issue-1-DATA-3/manifest-components
@@ -205,3 +233,106 @@ def test_ext5_prior_version_data_remains_unchanged() -> None:
     draft = _load(SYNTHETIC / "migration" / "migration-rewritten-prior.json")
     with pytest.raises(ManifestError, match="prior-version data"):
         validate_migration(draft, prior, changed)
+
+
+# claim: issue-8-SC-1/1/test_sc1_explicit_prior_and_target_corpus_selection
+# claim text: Prior and target corpora are selected by explicit version pairs;
+# implicit, ambiguous, and wrong-pair selections are rejected.
+# scenario: Scenario: Explicit prior and target corpus selection
+#   Given a prior V1 corpus and a target corpus identified by schema version 2 and query version 2
+#   When the maintainer selects explicit schema-version and query-version pairs
+#   Then the selected prior corpus is V1
+#   And the selected target corpus is version pair (2, 2)
+#   And no corpus selection is implicit or ambiguous
+def test_sc1_explicit_prior_and_target_corpus_selection() -> None:
+    draft = _load(SYNTHETIC / "migration" / "migration-v2-good.json")
+    validate_v2_selection(draft["prior_version"], draft["target_version"])
+
+    with pytest.raises(ManifestError, match="target_version must be an explicit version object"):
+        validate_v2_selection(draft["prior_version"], None)
+    ambiguous = {**draft["target_version"], "label": "latest"}
+    with pytest.raises(ManifestError, match="must contain exactly"):
+        validate_v2_selection(draft["prior_version"], ambiguous)
+
+
+# claim: issue-8-DATA-1/Q1/test_data1_v2_target_pair_is_exact
+# claim text: The approved target pair is exactly schema version 2 and query
+# version 2; any other target pair fails.
+# scenario: Scenario: Explicit prior and target corpus selection
+#   Given a prior V1 corpus and a target corpus identified by schema version 2 and query version 2
+#   When the maintainer selects explicit schema-version and query-version pairs
+#   Then the selected prior corpus is V1
+#   And the selected target corpus is version pair (2, 2)
+#   And no corpus selection is implicit or ambiguous
+def test_data1_v2_target_pair_is_exact() -> None:
+    draft = _load(SYNTHETIC / "migration" / "migration-v2-good.json")
+    assert draft["target_version"] == {"schema_version": 2, "query_version": 2}
+    for target in (
+        {"schema_version": 1, "query_version": 2},
+        {"schema_version": 2, "query_version": 1},
+        {"schema_version": 3, "query_version": 2},
+    ):
+        with pytest.raises(ManifestError, match="target corpus must be explicitly V2"):
+            validate_v2_selection(draft["prior_version"], target)
+
+
+# claim: issue-8-SC-9/7/test_sc9_v2_manifest_records_review_and_every_delta
+# claim text: A reviewed per-fixture manifest lists every semantic and byte
+# delta; behavior without a listed delta remains unchanged.
+# scenario: Scenario: Reviewed manifest lists every fixture delta
+#   Given a per-fixture migration manifest
+#   When the maintainer reviews the target migration
+#   Then the manifest lists every semantic and byte delta for each fixture
+#   And the review outcome is recorded
+#   And behavior without a listed delta remains unchanged
+def test_sc9_v2_manifest_records_review_and_every_delta() -> None:
+    draft, prior, changed, prior_bytes, changed_bytes = _v2_migration_inputs()
+    validate_v2_migration(draft, prior, changed, prior_bytes, changed_bytes)
+
+    unreviewed = copy.deepcopy(draft)
+    unreviewed["review_outcome"] = ""
+    with pytest.raises(ManifestError, match="review outcome"):
+        validate_v2_migration(unreviewed, prior, changed, prior_bytes, changed_bytes)
+
+
+# claim: issue-8-EXT-1/1.a/test_ext1_v2_prior_v1_rewrite_is_rejected
+# claim text: If a proposed migration would change prior-corpus data, the
+# migration is rejected and prior V1 data remains byte-for-byte unchanged.
+# scenario: Scenario: Prior corpus rewrite rejects migration
+#   Given a proposed migration would change prior-corpus data
+#   When the maintainer reviews the migration
+#   Then the migration is rejected
+#   And prior V1 fixtures remain byte-for-byte unchanged
+def test_ext1_v2_prior_v1_rewrite_is_rejected() -> None:
+    draft, prior, changed, prior_bytes, changed_bytes = _v2_migration_inputs()
+    changed["foundation/direct-call-minimal"]["expectation"]["result"]["status"] = "ambiguous"
+    with pytest.raises(ManifestError, match="prior-version data"):
+        validate_v2_migration(draft, prior, changed, prior_bytes, changed_bytes)
+
+    draft, prior, changed, prior_bytes, changed_bytes = _v2_migration_inputs()
+    changed_bytes["foundation/direct-call-minimal"] += b"\n"
+    with pytest.raises(ManifestError, match="prior-version data"):
+        validate_v2_migration(draft, prior, changed, prior_bytes, changed_bytes)
+
+
+# claim: issue-8-EXT-5/7.a/test_ext5_v2_unlisted_semantic_or_byte_delta_is_rejected
+# claim text: If an unlisted semantic or byte delta appears, the migration is
+# rejected and unlisted behavior remains unchanged.
+# scenario: Scenario: Unlisted migration delta rejects migration
+#   Given a migration contains a semantic or byte delta omitted from the per-fixture manifest
+#   When the maintainer reviews the migration
+#   Then the migration is rejected
+#   And unlisted behavior remains unchanged
+def test_ext5_v2_unlisted_semantic_or_byte_delta_is_rejected() -> None:
+    draft, prior, changed, prior_bytes, changed_bytes = _v2_migration_inputs()
+    unlisted_case = copy.deepcopy(changed["synthetic/v2-target"])
+    unlisted_case["case_id"] = "synthetic/v2-unlisted"
+    changed["synthetic/v2-unlisted"] = unlisted_case
+    changed_bytes["synthetic/v2-unlisted"] = _json_bytes(unlisted_case)
+    with pytest.raises(ManifestError, match="listed goldens must match exactly"):
+        validate_v2_migration(draft, prior, changed, prior_bytes, changed_bytes)
+
+    draft, prior, changed, prior_bytes, changed_bytes = _v2_migration_inputs()
+    draft["deltas"][0]["bytes"] = []
+    with pytest.raises(ManifestError, match="byte delta"):
+        validate_v2_migration(draft, prior, changed, prior_bytes, changed_bytes)
