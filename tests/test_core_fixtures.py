@@ -328,6 +328,13 @@ def test_guar_no_match_coexists_only_with_contract_status() -> None:
 #   Given a resolved reference site incoming to a target symbol
 #   When the maintainer publishes the target corpus
 #   Then the target symbol's call sites contain that reference site
+# claim: issue-8-BR-3/Acceptance-3/test_sc4_resolved_incoming_reference_owns_target_call_site
+# claim text: The suite includes discriminating negative checks for prose
+#   variation, call-site ownership, unpinned kind mappings, and unlisted deltas.
+# scenario: Scenario: Incoming resolved reference belongs to target call sites
+#   Given a resolved reference site incoming to a target symbol
+#   When the maintainer publishes the target corpus
+#   Then the target symbol's call sites contain that reference site
 def test_sc4_resolved_incoming_reference_owns_target_call_site() -> None:
     document = _load(SYNTHETIC / "v2" / "reference-ownership-vectors.json")
     validate_v2_reference_vectors(document)

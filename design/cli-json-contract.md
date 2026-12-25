@@ -1,6 +1,13 @@
-# graph-node CLI/JSON contract — V1 (normative)
+# graph-node CLI/JSON contract — V1 and V2 (normative)
 
-Status: normative for V1. Scope lock: this file freezes approved issue #1 behavior; sections are added by reviewed contract units and must not contradict ADR 001 (Python 3.12+) or ADR 002 (deterministic local Tree-sitter core, separate conservative resolver, read-only sources, no network/credentials/LLM).
+Status: normative for explicitly selected V1 `(1,1)` and V2 `(2,2)` records.
+Sections 1–14 preserve V1 behavior and define versioned migration; §§15–18
+additively define V2 behavior. V1 records and fixtures remain unchanged. V2
+conformance is determined by normative contract/corpus material, not by
+non-normative prose or reference snapshots. Scope lock: this file freezes
+approved issue #1 behavior and the reviewed V2 additions; sections must not
+contradict ADR 001 (Python 3.12+) or ADR 002 (deterministic local Tree-sitter
+core, separate conservative resolver, read-only sources, no network/credentials/LLM).
 
 The conservative resolver contract is deferred to a later unit; edge resolution states below are normative, resolver semantics pending. Nothing below depends on that pending section.
 

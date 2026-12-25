@@ -20,7 +20,11 @@ from manifest_validation import (
     ManifestError,
     validate_case,
     validate_migration,
+    validate_v2_diagnostic_vectors,
+    validate_v2_kind_vectors,
     validate_v2_migration,
+    validate_v2_reference_snapshots,
+    validate_v2_reference_vectors,
     validate_v2_selection,
 )
 
@@ -102,6 +106,22 @@ def _git_paths(*args: str) -> set[str]:
         text=True,
     )
     return set(result.stdout.splitlines())
+
+
+def _published_v2_documents() -> dict[str, dict]:
+    documents = {fixture: _load(path) for fixture, path in V2_CORPUS.items()}
+    validate_case(documents["synthetic/v2-target"])
+    validate_v2_kind_vectors(documents["synthetic/v2-python-kind-vectors"])
+    validate_v2_reference_vectors(
+        documents["synthetic/v2-reference-ownership-vectors"]
+    )
+    validate_v2_diagnostic_vectors(
+        documents["synthetic/v2-diagnostic-conformance-vectors"]
+    )
+    validate_v2_reference_snapshots(
+        documents["synthetic/v2-reference-snapshot-vectors"]
+    )
+    return documents
 
 
 # claim: issue-1-DATA-3/manifest-components
@@ -373,6 +393,14 @@ def test_ext1_v2_prior_v1_rewrite_is_rejected() -> None:
 #   When the maintainer reviews the migration
 #   Then the migration is rejected
 #   And unlisted behavior remains unchanged
+# claim: issue-8-BR-3/Acceptance-3/test_ext5_v2_unlisted_semantic_or_byte_delta_is_rejected
+# claim text: The suite includes discriminating negative checks for prose
+#   variation, call-site ownership, unpinned kind mappings, and unlisted deltas.
+# scenario: Scenario: Unlisted migration delta rejects migration
+#   Given a migration contains a semantic or byte delta omitted from the per-fixture manifest
+#   When the maintainer reviews the migration
+#   Then the migration is rejected
+#   And unlisted behavior remains unchanged
 def test_ext5_v2_unlisted_semantic_or_byte_delta_is_rejected() -> None:
     draft, prior, changed, prior_bytes, changed_bytes = _v2_migration_inputs()
     unlisted_case = copy.deepcopy(changed["synthetic/v2-target"])
@@ -436,3 +464,61 @@ def test_br2_migration_change_set_is_atomic() -> None:
     }
     required.update(path.relative_to(TESTS.parent).as_posix() for path in V2_CORPUS.values())
     assert required <= changed
+
+
+# claim: issue-8-SC-2/2/test_sc2_v2_normative_material
+# claim text: A downstream implementer can derive every listed normative
+#   conformance decision from the published target contract and corpus alone.
+# scenario: Scenario: Normative graph semantics are self-derivable
+#   Given a downstream implementer has only the target contract and corpus
+#   When the implementer assesses schemas, stable codes, identity, call sites,
+#   kind, ordering, and canonicalization
+#   Then each conformance decision is derivable from the published normative material
+#   And no hidden graph semantics are needed
+def test_sc2_v2_normative_material() -> None:
+    documents = _published_v2_documents()
+    hidden = copy.deepcopy(documents["synthetic/v2-reference-snapshot-vectors"])
+    hidden["conformance_expectations"]["hidden_semantics"] = "resolver-private"
+    with pytest.raises(ManifestError, match="invalid schema"):
+        validate_v2_reference_snapshots(hidden)
+
+
+# claim: issue-8-GUAR/GUAR/test_guar_v2_downstream_material
+# claim text: Downstream conformance and V1 preservation require only published
+#   contract/corpus material, without hidden semantics or arbitrary prose.
+# scenario: Scenario: Normative graph semantics are self-derivable
+#   Given a downstream implementer has only the target contract and corpus
+#   When the implementer assesses schemas, stable codes, identity, call sites,
+#   kind, ordering, and canonicalization
+#   Then each conformance decision is derivable from the published normative material
+#   And no hidden graph semantics are needed
+# scenario: Scenario: Prior corpus rewrite rejects migration
+#   Given a proposed migration would change prior-corpus data
+#   When the maintainer reviews the migration
+#   Then the migration is rejected
+#   And prior V1 fixtures remain byte-for-byte unchanged
+# scenario: Scenario: Prose-only variation preserves conformance
+#   Given two diagnostic outputs differ only in non-normative message prose
+#   And normative schema, code, location, and ordering semantics hold
+#   When a downstream implementer decides contract conformance
+#   Then conformance remains valid
+#   And an exact reference snapshot may differ
+def test_guar_v2_downstream_material() -> None:
+    _published_v2_documents()
+    for path in sorted(MANIFESTS.glob("*.json")):
+        manifest = _load(path)
+        validate_case(manifest)
+        assert (manifest["schema_version"], manifest["query_version"]) == (1, 1)
+
+    diagnostic = _load(V2_CORPUS["synthetic/v2-diagnostic-conformance-vectors"])
+    right = diagnostic["equivalence_cases"][0]["right"]["diagnostics"][0]
+    right["message"] = "Another non-normative prose variant."
+    right.pop("explanation", None)
+    validate_v2_diagnostic_vectors(diagnostic)
+
+    draft, prior, changed, prior_bytes, changed_bytes = _v2_migration_inputs()
+    validate_v2_migration(draft, prior, changed, prior_bytes, changed_bytes)
+    prior_case = changed["foundation/direct-call-minimal"]
+    prior_case["expectation"]["result"]["status"] = "ambiguous"
+    with pytest.raises(ManifestError, match="prior-version data"):
+        validate_v2_migration(draft, prior, changed, prior_bytes, changed_bytes)
