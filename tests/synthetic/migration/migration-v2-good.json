@@ -9,7 +9,11 @@
     "query_version": 2
   },
   "contract_changed": true,
-  "goldens_changed": ["synthetic/v2-target", "synthetic/v2-python-kind-vectors"],
+  "goldens_changed": [
+    "synthetic/v2-target",
+    "synthetic/v2-python-kind-vectors",
+    "synthetic/v2-reference-ownership-vectors"
+  ],
   "reviewed_by": "product-owner (test-only synthetic review)",
   "review_outcome": "approved (test-only synthetic review)",
   "deltas": [
@@ -22,6 +26,11 @@
       "fixture": "synthetic/v2-python-kind-vectors",
       "semantic": ["added pinned Python node-to-kind mapping and independent V2 kind/ID vectors"],
       "bytes": ["added pinned Python mapping and vector bytes"]
+    },
+    {
+      "fixture": "synthetic/v2-reference-ownership-vectors",
+      "semantic": ["added V2 resolved and uncertain reference ownership vectors"],
+      "bytes": ["added V2 reference ownership vector bytes"]
     }
   ]
 }
