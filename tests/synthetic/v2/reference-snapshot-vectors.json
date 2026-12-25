@@ -1,0 +1,72 @@
+{
+  "schema_version": 2,
+  "query_version": 2,
+  "conformance_expectations": {
+    "kind": "contract-conformance",
+    "normative": true,
+    "normative_fields": ["exit", "code", "path", "start", "end"],
+    "error_normative_fields": ["kind", "code"],
+    "sort_key": ["path", "start", "end", "code"],
+    "tie_order_required": false,
+    "cross_implementation_output_bytes_required": false,
+    "cross_implementation_digest_required": false
+  },
+  "reference_snapshots": [
+    {
+      "name": "reference-alpha",
+      "normative": false,
+      "output": {
+        "exit": 0,
+        "diagnostics": [
+          {
+            "code": "ambiguous_reference",
+            "message": "alpha first",
+            "path": "example.py",
+            "start": { "row": 2, "col": 4, "offset": 30 },
+            "end": { "row": 2, "col": 9, "offset": 35 },
+            "explanation": "alpha first explanation"
+          },
+          {
+            "code": "ambiguous_reference",
+            "message": "alpha second",
+            "path": "example.py",
+            "start": { "row": 2, "col": 4, "offset": 30 },
+            "end": { "row": 2, "col": 9, "offset": 35 },
+            "explanation": "alpha second explanation"
+          }
+        ],
+        "error": null
+      },
+      "canonical_sha256": "65197494581e690257b77ff6bcb22ca9a9076979415866c55d8d35bc58871582",
+      "framed_output_sha256": "0088bef5ea9605ac206b84aff8e5911640fb987c1727b9983554064114e9a128"
+    },
+    {
+      "name": "reference-beta",
+      "normative": false,
+      "output": {
+        "exit": 0,
+        "diagnostics": [
+          {
+            "code": "ambiguous_reference",
+            "message": "beta second",
+            "path": "example.py",
+            "start": { "row": 2, "col": 4, "offset": 30 },
+            "end": { "row": 2, "col": 9, "offset": 35 },
+            "explanation": "beta second explanation"
+          },
+          {
+            "code": "ambiguous_reference",
+            "message": "beta first",
+            "path": "example.py",
+            "start": { "row": 2, "col": 4, "offset": 30 },
+            "end": { "row": 2, "col": 9, "offset": 35 },
+            "explanation": "beta first explanation"
+          }
+        ],
+        "error": null
+      },
+      "canonical_sha256": "efd90f1f8c8e0eebc34b7241d2820b00e50835c6886b012ad228d5ef12c6cb66",
+      "framed_output_sha256": "e00d98046c0c4ecba598b1468b38f299efec20f3dd3612dd04844a89d3dfcd8a"
+    }
+  ]
+}
