@@ -12,7 +12,8 @@
   "goldens_changed": [
     "synthetic/v2-target",
     "synthetic/v2-python-kind-vectors",
-    "synthetic/v2-reference-ownership-vectors"
+    "synthetic/v2-reference-ownership-vectors",
+    "synthetic/v2-diagnostic-conformance-vectors"
   ],
   "reviewed_by": "product-owner (test-only synthetic review)",
   "review_outcome": "approved (test-only synthetic review)",
@@ -31,6 +32,11 @@
       "fixture": "synthetic/v2-reference-ownership-vectors",
       "semantic": ["added V2 resolved and uncertain reference ownership vectors"],
       "bytes": ["added V2 reference ownership vector bytes"]
+    },
+    {
+      "fixture": "synthetic/v2-diagnostic-conformance-vectors",
+      "semantic": ["added V2 prose-only diagnostic equivalence and non-normative tie-class vectors"],
+      "bytes": ["added V2 diagnostic conformance vector bytes"]
     }
   ]
 }

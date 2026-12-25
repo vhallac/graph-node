@@ -572,6 +572,211 @@ def validate_v2_reference_vectors(document: dict[str, Any]) -> None:
             )
 
 
+def _validate_v2_diagnostic(diagnostic: Any, field: str) -> None:
+    required = {"code", "message", "path", "start", "end"}
+    allowed = required | {"explanation"}
+    _require(
+        isinstance(diagnostic, dict)
+        and required <= diagnostic.keys()
+        and set(diagnostic) <= allowed,
+        f"{field} must retain the V2 diagnostic schema",
+    )
+    for key in ("code", "message"):
+        _require(
+            isinstance(diagnostic[key], str) and diagnostic[key],
+            f"{field}.{key} must be a non-empty string",
+        )
+    if "explanation" in diagnostic:
+        _require(
+            isinstance(diagnostic["explanation"], str),
+            f"{field}.explanation must be a string",
+        )
+
+    path = diagnostic["path"]
+    start = diagnostic["start"]
+    end = diagnostic["end"]
+    if path is None:
+        _require(start is None and end is None, f"{field} query-level location must be null")
+        return
+    _require(isinstance(path, str) and path, f"{field}.path must be a non-empty string or null")
+    if start is None or end is None:
+        _require(start is None and end is None, f"{field} location span must be null or complete")
+        return
+    _validate_v2_location({"path": path, "start": start, "end": end}, field)
+
+
+def _validate_v2_error(error: Any, field: str) -> None:
+    required = {"kind", "code", "message"}
+    allowed = required | {"explanation"}
+    _require(
+        isinstance(error, dict) and required <= error.keys() and set(error) <= allowed,
+        f"{field} must retain the V2 error schema",
+    )
+    _require(
+        error["kind"] in {"usage", "operational"},
+        f"{field}.kind must be usage or operational",
+    )
+    for key in ("code", "message"):
+        _require(
+            isinstance(error[key], str) and error[key],
+            f"{field}.{key} must be a non-empty string",
+        )
+    if "explanation" in error:
+        _require(
+            isinstance(error["explanation"], str),
+            f"{field}.explanation must be a string",
+        )
+
+
+def _v2_error_identity(error: dict[str, Any] | None) -> str | None:
+    if error is None:
+        return None
+    return json.dumps(
+        {key: error[key] for key in ("kind", "code")},
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+    )
+
+
+def _v2_diagnostic_sort_key(diagnostic: dict[str, Any]) -> tuple:
+    def part(value: Any) -> tuple:
+        if value is None:
+            return (0, "")
+        if isinstance(value, dict):
+            value = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+        return (1, value)
+
+    return (
+        part(diagnostic["path"]),
+        part(diagnostic["start"]),
+        part(diagnostic["end"]),
+        diagnostic["code"],
+    )
+
+
+def _v2_diagnostic_identity(diagnostic: dict[str, Any]) -> str:
+    return json.dumps(
+        {key: diagnostic[key] for key in ("code", "path", "start", "end")},
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+    )
+
+
+def validate_v2_diagnostic_vectors(document: dict[str, Any]) -> None:
+    """Validate V2 prose equivalence and non-normative diagnostic ties."""
+    _require(isinstance(document, dict), "V2 diagnostic vectors must be an object")
+    _require(
+        document.get("schema_version") == 2 and document.get("query_version") == 2,
+        "V2 diagnostic vectors require explicit (2,2) versions",
+    )
+
+    cases = document.get("equivalence_cases")
+    _require(isinstance(cases, list) and cases, "V2 equivalence cases must be a non-empty list")
+    names: set[str] = set()
+    for case in cases:
+        _require(
+            isinstance(case, dict) and set(case) == {"name", "left", "right"},
+            "each V2 equivalence case must contain exactly name, left, and right",
+        )
+        name = case["name"]
+        _require(
+            isinstance(name, str) and name and name not in names,
+            "V2 equivalence case names must be unique non-empty strings",
+        )
+        names.add(name)
+        outputs = []
+        for side in ("left", "right"):
+            output = case[side]
+            _require(
+                isinstance(output, dict) and set(output) == {"exit", "diagnostics", "error"},
+                f"V2 equivalence {name} {side} must contain exit, diagnostics, and error",
+            )
+            exit_value = output["exit"]
+            _require(
+                isinstance(exit_value, int)
+                and not isinstance(exit_value, bool)
+                and exit_value in EXIT_VALUES,
+                f"V2 equivalence {name} has an invalid exit",
+            )
+            diagnostics = output["diagnostics"]
+            _require(
+                isinstance(diagnostics, list),
+                f"V2 equivalence {name} diagnostics must be arrays",
+            )
+            error = output["error"]
+            if error is not None:
+                _validate_v2_error(error, f"V2 equivalence {name} {side} error")
+                _require(
+                    not diagnostics,
+                    f"V2 equivalence {name} stderr error must not have result diagnostics",
+                )
+            for index, diagnostic in enumerate(diagnostics):
+                _validate_v2_diagnostic(
+                    diagnostic, f"V2 equivalence {name} {side} diagnostic {index}"
+                )
+            keys = [_v2_diagnostic_sort_key(diagnostic) for diagnostic in diagnostics]
+            _require(
+                keys == sorted(keys),
+                f"V2 equivalence {name} must use normative diagnostic ordering",
+            )
+            outputs.append(output)
+        _require(
+            outputs[0]["exit"] == outputs[1]["exit"],
+            f"V2 equivalence {name} must preserve exit",
+        )
+        _require(
+            sorted(_v2_diagnostic_identity(d) for d in outputs[0]["diagnostics"])
+            == sorted(_v2_diagnostic_identity(d) for d in outputs[1]["diagnostics"]),
+            f"V2 equivalence {name} must preserve normative diagnostic fields",
+        )
+        _require(
+            _v2_error_identity(outputs[0]["error"])
+            == _v2_error_identity(outputs[1]["error"]),
+            f"V2 equivalence {name} must preserve normative error fields",
+        )
+
+    tie_classes = document.get("tie_classes")
+    _require(
+        isinstance(tie_classes, list) and tie_classes,
+        "V2 tie classes must be a non-empty list",
+    )
+    tie_names: set[str] = set()
+    for tie in tie_classes:
+        _require(
+            isinstance(tie, dict)
+            and set(tie) == {"name", "sort_key", "required_order", "diagnostics"},
+            "each V2 tie class must contain name, sort_key, required_order, and diagnostics",
+        )
+        name = tie["name"]
+        _require(
+            isinstance(name, str) and name and name not in tie_names,
+            "V2 tie-class names must be unique non-empty strings",
+        )
+        tie_names.add(name)
+        _require(
+            tie["sort_key"] == ["path", "start", "end", "code"],
+            "V2 normative diagnostic sort key must exclude message",
+        )
+        _require(
+            tie["required_order"] is False,
+            "V2 tie classes must not require cross-implementation order",
+        )
+        diagnostics = tie["diagnostics"]
+        _require(
+            isinstance(diagnostics, list) and diagnostics,
+            "V2 tie-class diagnostics must be non-empty",
+        )
+        for index, diagnostic in enumerate(diagnostics):
+            _validate_v2_diagnostic(diagnostic, f"V2 tie class {name} diagnostic {index}")
+        identities = {_v2_diagnostic_identity(diagnostic) for diagnostic in diagnostics}
+        _require(
+            len(identities) == 1,
+            f"V2 tie class {name} must differ only in non-normative fields",
+        )
+
+
 # §14, EXT-1: a missing-answer draft marks each affected section
 # `TBD — awaiting Qn` while the answer is outstanding and cannot be approved.
 TBD_RE = re.compile(r"^TBD — awaiting Q\d+$")

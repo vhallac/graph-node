@@ -239,3 +239,27 @@ records. V1 records retain §10 unchanged.
 - An `ambiguous`, `unresolved`, or `dynamic` reference never occurs in any
   symbol's `call_sites`; in particular, no candidate acquires an incoming
   resolved call site.
+
+## 17. V2 diagnostic equivalence and non-normative prose
+
+The following additive rules apply only to explicitly selected V2 `(2,2)`
+records. V1 records retain §§5–6 and §11 unchanged.
+
+- V2 diagnostic records retain the structured fields `code`, `message`,
+  `path`, `start`, and `end`; V2 stderr error documents retain `kind`, `code`,
+  and `message`. An optional string `explanation` is permitted in either form.
+  `message` and `explanation` are non-normative prose. Diagnostic `code` and
+  locations, error `kind` and `code`, both schemas, and exit status remain
+  normative.
+- Two V2 outputs are contract-equivalent when their exits, structured
+  diagnostic fields, and structured error fields match, irrespective of
+  message/explanation prose and of order within diagnostics with identical
+  normative sort keys. A difference in any normative field or exit is not
+  equivalent.
+- V2 diagnostics are sorted by `(path, start, end, code)` with the existing
+  null-first location semantics. `message` and `explanation` are not sort keys.
+  Diagnostics with identical normative sort keys form a contract-equivalent tie
+  class; no cross-implementation order is required within that class.
+- This equivalence rule does not require exact reference output bytes or
+  digests to match when only non-normative prose differs. V1 output-byte and
+  canonical-hash rules remain unchanged.
