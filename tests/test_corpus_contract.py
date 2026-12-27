@@ -1,9 +1,10 @@
 """Full-corpus behavioralBaseline coverage and migration guards (unit-015).
 
 Claim blocks are emitted from .todo/specs/issue-1.feature ("Approve
-behavioralBaseline with coverage and migration guards") and validate the
-complete corpus from unit-001 through unit-014 against
-design/cli-json-contract.md §3–§6, §11, §12, and §14. No runtime CLI or
+behavioralBaseline with coverage and migration guards") and
+.todo/specs/issue-8.feature, and validate the complete corpus from unit-001
+through unit-014 against design/cli-json-contract.md §3–§6, §11, §12, §14,
+and §18. No runtime CLI or
 resolver behavior is implemented or executed; runtime CLI/resolver execution
 remains an explicit downstream exclusion (GUAR) — every expectation here is
 derived from the contract and the corpus alone.
@@ -24,6 +25,7 @@ from manifest_validation import (
     validate_case,
     validate_missing_answer_draft,
     validate_migration,
+    validate_v2_diagnostic_projections,
 )
 
 TESTS = Path(__file__).resolve().parent
@@ -31,6 +33,7 @@ MANIFESTS = TESTS / "fixtures" / "manifests"
 SOURCES = TESTS / "fixtures" / "sources"
 SYNTHETIC = TESTS / "synthetic"
 FOUNDATION = MANIFESTS / "direct-call-minimal.json"
+V2_PROJECTIONS = SYNTHETIC / "v2" / "diagnostic-projection-vectors.json"
 
 
 def _load(path: Path) -> dict:
@@ -468,3 +471,50 @@ def test_guar_corpus_is_self_derivable_without_execution() -> None:
         if "repeat" in json.dumps(m) or "downstream" in json.dumps(m)
     ]
     assert with_exclusion  # runtime repeat-invocation exclusion recorded (§12)
+
+
+# claim: issue-8-BR-8/Q2-A/test_br8_prose_differences_do_not_require_equal_bytes_or_digests
+# claim text: Cross-implementation output-byte and digest equality is not
+#   required when non-normative prose differs.
+# scenario: Scenario: Diagnostic projections hash exact projected values without
+#   cross-implementation prose equality
+#   Given diagnostic projections whose non-normative prose differs between implementations
+#   When exact diagnostic projections are canonicalized and hashed for the projection vectors
+#   Then RFC 8785 hashing applies to each exact value
+#   And each diagnostic projection pins its own exact prose and order
+#   And cross-implementation output-byte or digest equality is not required when prose differs
+def test_br8_prose_differences_do_not_require_equal_bytes_or_digests() -> None:
+    document = _load(V2_PROJECTIONS)
+    validate_v2_diagnostic_projections(document)
+    by_name = {p["name"]: p for p in document["diagnostic_projections"]}
+    left, right = by_name["reference-alpha"], by_name["reference-beta"]
+    assert left["output"] != right["output"]
+    assert left["canonical_sha256"] != right["canonical_sha256"]
+
+    def normative(output: dict) -> tuple:
+        return (
+            output["exit"],
+            sorted(
+                json.dumps(
+                    {
+                        key: diagnostic[key]
+                        for key in ("code", "path", "start", "end")
+                    },
+                    sort_keys=True,
+                )
+                for diagnostic in output["diagnostics"]
+            ),
+            output["error"],
+        )
+
+    assert normative(left["output"]) == normative(right["output"])
+
+    invalid = copy.deepcopy(document)
+    invalid["conformance_expectations"]["cross_implementation_output_bytes_required"] = True
+    with pytest.raises(ManifestError, match="output-byte equality"):
+        validate_v2_diagnostic_projections(invalid)
+
+    invalid = copy.deepcopy(document)
+    invalid["conformance_expectations"]["cross_implementation_digest_required"] = True
+    with pytest.raises(ManifestError, match="digest equality"):
+        validate_v2_diagnostic_projections(invalid)

@@ -1,0 +1,89 @@
+{
+  "schema_version": 2,
+  "query_version": 2,
+  "language": "python",
+  "grammar": {
+    "tree-sitter": "0.27.0",
+    "tree-sitter-python": "0.25.0"
+  },
+  "mapping": {
+    "decorated_definition": "unwrap",
+    "class_definition": "class",
+    "function_definition": {
+      "class_block": "method",
+      "other": "function"
+    }
+  },
+  "vectors": [
+    {
+      "name": "decorated_class",
+      "source": "@decorator\nclass C:\n    pass\n",
+      "symbol": "C",
+      "qualified_name": "python_kinds.C",
+      "path": "python_kinds.py",
+      "kind": "class",
+      "start": {
+        "row": 0,
+        "col": 0,
+        "offset": 0
+      },
+      "id": "88f45c3d922b929e2ade9bb786dfc4e005e710c11782c07d4a307f89ef45b914"
+    },
+    {
+      "name": "decorated_function",
+      "source": "@decorator\ndef decorated():\n    pass\n",
+      "symbol": "decorated",
+      "qualified_name": "python_kinds.decorated",
+      "path": "python_kinds.py",
+      "kind": "function",
+      "start": {
+        "row": 0,
+        "col": 0,
+        "offset": 0
+      },
+      "id": "46a6f87d432a12733888cf832168f024d46533599b0bc141939ad36428d14ca4"
+    },
+    {
+      "name": "class_method",
+      "source": "class C:\n    @decorator\n    def method(self):\n        pass\n",
+      "symbol": "method",
+      "qualified_name": "python_kinds.C.method",
+      "path": "python_kinds.py",
+      "kind": "method",
+      "start": {
+        "row": 1,
+        "col": 4,
+        "offset": 13
+      },
+      "id": "aac4abf2496bc54e720ec342ff80ab40f6b2eab8a28b78a3085e8ab1b12533d1"
+    },
+    {
+      "name": "async_function",
+      "source": "async def async_target():\n    pass\n",
+      "symbol": "async_target",
+      "qualified_name": "python_kinds.async_target",
+      "path": "python_kinds.py",
+      "kind": "function",
+      "start": {
+        "row": 0,
+        "col": 0,
+        "offset": 0
+      },
+      "id": "c96ef6e36322cb3bd6202ed377d3033e697c8a158908711fead8a8dd0e30e752"
+    },
+    {
+      "name": "local_function",
+      "source": "def outer():\n    def inner():\n        pass\n",
+      "symbol": "inner",
+      "qualified_name": "python_kinds.outer.<locals>.inner",
+      "path": "python_kinds.py",
+      "kind": "function",
+      "start": {
+        "row": 1,
+        "col": 4,
+        "offset": 17
+      },
+      "id": "79652fb9da6be9dce252e9340e534652966dad5f91d40745e9922bdc77045af8"
+    }
+  ]
+}

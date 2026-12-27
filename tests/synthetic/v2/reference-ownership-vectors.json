@@ -1,0 +1,123 @@
+{
+  "schema_version": 2,
+  "query_version": 2,
+  "symbols": [
+    {
+      "symbol": "direct_call_edge.callee",
+      "id": "99de81a38ab3b9f46208b418556102640691c73c6b84d8f2b9954e1f0e92ae71",
+      "call_sites": [
+        {
+          "path": "direct_call_edge.py",
+          "start": { "row": 5, "col": 11, "offset": 54 },
+          "end": { "row": 5, "col": 19, "offset": 62 }
+        }
+      ]
+    },
+    {
+      "symbol": "direct_call_edge.caller",
+      "id": "6e66f9e183ec6d0b4d5d7b280bc5a62f1d3021e5026e39b3e533ea722346d9c1",
+      "call_sites": []
+    },
+    {
+      "symbol": "method_calls.Alpha.run",
+      "id": "5a0e24d5160c56ad8656b463363131d34dbf8ce132f3fbce9fc684982f46fb83",
+      "call_sites": []
+    },
+    {
+      "symbol": "method_calls.Beta.run",
+      "id": "9fc266fe59ee1ac706a7df5e5968bbfc886fa8b23a03e36c6fe87c52f72a32bc",
+      "call_sites": []
+    },
+    {
+      "symbol": "method_calls.caller",
+      "id": "0b7aea57169a1f7a24b45041f8b17746cbd00d5ab48db4bf943477ddda29b7a5",
+      "call_sites": []
+    },
+    {
+      "symbol": "dynamic_dispatch.dispatcher",
+      "id": "b2f831ef57edf999056ac92c344580278a852673e8dedb0e6541a89778bf0e1b",
+      "call_sites": []
+    },
+    {
+      "symbol": "unresolved_refs.caller",
+      "id": "2c48c81083eac8e60fcac82c10e9a52d02bd9a4a70781ed7c410713f499bb0b0",
+      "call_sites": []
+    }
+  ],
+  "references": [
+    {
+      "name": "resolved",
+      "edge": {
+        "source_id": "6e66f9e183ec6d0b4d5d7b280bc5a62f1d3021e5026e39b3e533ea722346d9c1",
+        "state": "resolved",
+        "target_id": "99de81a38ab3b9f46208b418556102640691c73c6b84d8f2b9954e1f0e92ae71",
+        "call_site": {
+          "path": "direct_call_edge.py",
+          "start": { "row": 5, "col": 11, "offset": 54 },
+          "end": { "row": 5, "col": 19, "offset": 62 }
+        }
+      },
+      "diagnostic": null
+    },
+    {
+      "name": "ambiguous",
+      "edge": {
+        "source_id": "0b7aea57169a1f7a24b45041f8b17746cbd00d5ab48db4bf943477ddda29b7a5",
+        "state": "ambiguous",
+        "target_id": null,
+        "call_site": {
+          "path": "method_calls.py",
+          "start": { "row": 11, "col": 11, "offset": 126 },
+          "end": { "row": 11, "col": 16, "offset": 131 }
+        }
+      },
+      "diagnostic": {
+        "code": "ambiguous_reference",
+        "message": "reference 'run' at this call site matches multiple definitions; expansion proceeds from each candidate without selecting a winner",
+        "path": "method_calls.py",
+        "start": { "row": 11, "col": 11, "offset": 126 },
+        "end": { "row": 11, "col": 16, "offset": 131 }
+      }
+    },
+    {
+      "name": "unresolved",
+      "edge": {
+        "source_id": "2c48c81083eac8e60fcac82c10e9a52d02bd9a4a70781ed7c410713f499bb0b0",
+        "state": "unresolved",
+        "target_id": null,
+        "call_site": {
+          "path": "unresolved_refs.py",
+          "start": { "row": 1, "col": 11, "offset": 25 },
+          "end": { "row": 1, "col": 20, "offset": 34 }
+        }
+      },
+      "diagnostic": {
+        "code": "unresolved_reference",
+        "message": "reference 'missing' at this call site matches no definition; the edge records the unresolved state without a target",
+        "path": "unresolved_refs.py",
+        "start": { "row": 1, "col": 11, "offset": 25 },
+        "end": { "row": 1, "col": 20, "offset": 34 }
+      }
+    },
+    {
+      "name": "dynamic",
+      "edge": {
+        "source_id": "b2f831ef57edf999056ac92c344580278a852673e8dedb0e6541a89778bf0e1b",
+        "state": "dynamic",
+        "target_id": null,
+        "call_site": {
+          "path": "dynamic_dispatch.py",
+          "start": { "row": 5, "col": 11, "offset": 59 },
+          "end": { "row": 5, "col": 19, "offset": 67 }
+        }
+      },
+      "diagnostic": {
+        "code": "dynamic_reference",
+        "message": "reference 'runner' at this call site cannot be resolved statically; the edge records the dynamic state without a target",
+        "path": "dynamic_dispatch.py",
+        "start": { "row": 5, "col": 11, "offset": 59 },
+        "end": { "row": 5, "col": 19, "offset": 67 }
+      }
+    }
+  ]
+}

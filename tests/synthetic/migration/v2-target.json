@@ -1,0 +1,116 @@
+{
+  "case_id": "synthetic/v2-target",
+  "schema_version": 2,
+  "query_version": 2,
+  "source": "tests/fixtures/sources/direct_call_minimal.py",
+  "arguments": {
+    "root": "tests/fixtures/sources",
+    "symbol": "caller",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 2,
+      "schema_version": 2,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources",
+        "symbol": "caller",
+        "depth": 1
+      },
+      "status": "ok",
+      "symbols": [
+        {
+          "id": "38b69f9dbf9f8b99c4510fbbac161f89aeba4695a79cb3a61914ca9eb7d22cba",
+          "qualified_name": "direct_call_minimal.helper",
+          "kind": "function",
+          "language": "python",
+          "path": "direct_call_minimal.py",
+          "start": {
+            "row": 0,
+            "col": 0,
+            "offset": 0
+          },
+          "end": {
+            "row": 1,
+            "col": 12,
+            "offset": 26
+          },
+          "signature": "def helper():",
+          "body_hash": "486d9affb60dbb0063b03d8e23a6ccf6364ce203dc3a9f56f20e750eb41ecade",
+          "call_sites": [
+            {
+              "path": "direct_call_minimal.py",
+              "start": {
+                "row": 5,
+                "col": 11,
+                "offset": 54
+              },
+              "end": {
+                "row": 5,
+                "col": 19,
+                "offset": 62
+              }
+            }
+          ]
+        },
+        {
+          "id": "5d3ffcbdd018504e820807f530f073e936dec45c4362e9ae013b640292a03c63",
+          "qualified_name": "direct_call_minimal.caller",
+          "kind": "function",
+          "language": "python",
+          "path": "direct_call_minimal.py",
+          "start": {
+            "row": 4,
+            "col": 0,
+            "offset": 29
+          },
+          "end": {
+            "row": 5,
+            "col": 19,
+            "offset": 62
+          },
+          "signature": "def caller():",
+          "body_hash": "608b305979745fb4d9c05430f8dbf98b3a87f74bcb5eca7f6331fe0ddfcf9a51",
+          "call_sites": []
+        }
+      ],
+      "edges": [
+        {
+          "source_id": "5d3ffcbdd018504e820807f530f073e936dec45c4362e9ae013b640292a03c63",
+          "state": "resolved",
+          "target_id": "38b69f9dbf9f8b99c4510fbbac161f89aeba4695a79cb3a61914ca9eb7d22cba",
+          "call_site": {
+            "path": "direct_call_minimal.py",
+            "start": {
+              "row": 5,
+              "col": 11,
+              "offset": 54
+            },
+            "end": {
+              "row": 5,
+              "col": 19,
+              "offset": 62
+            }
+          }
+        }
+      ],
+      "diagnostics": []
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [],
+    "negative_assertions": [
+      "the queried root symbol direct_call_minimal.caller appears exactly once, at depth 0, with an empty call_sites list (§2: depth 0 returns the root)",
+      "the depth-1 expansion emits exactly one symbol (direct_call_minimal.helper) and exactly one edge (caller to helper, resolved); no edge record is emitted beyond the depth-1 expansion",
+      "no diagnostic is emitted while status is ok (§5: ok iff diagnostics == [])",
+      "the resolved edge's call site occurs in the target symbol's call_sites and in no other symbol's call_sites (§16)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "dfd41e4b7ff9d5ae69446e4ec982b8068f265fe6b9c327f4f9afd92fd52f9c25"
+    }
+  }
+}

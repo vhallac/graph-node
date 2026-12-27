@@ -1,0 +1,68 @@
+{
+  "change_id": "synthetic/v2-explicit-selection",
+  "prior_version": {
+    "schema_version": 1,
+    "query_version": 1
+  },
+  "target_version": {
+    "schema_version": 2,
+    "query_version": 2
+  },
+  "contract_changed": true,
+  "goldens_changed": [
+    "synthetic/v2-target",
+    "synthetic/v2-python-kind-vectors",
+    "synthetic/v2-reference-ownership-vectors",
+    "synthetic/v2-diagnostic-conformance-vectors",
+    "synthetic/v2-diagnostic-projection-vectors"
+  ],
+  "reviewed_by": "operator",
+  "review_outcome": "approved (operator review)",
+  "deltas": [
+    {
+      "fixture": "synthetic/v2-target",
+      "semantic": [
+        "added explicit V2 target case with the contract-derived caller root, its depth-1 helper expansion, the resolved caller-to-helper edge, and its call-site ownership"
+      ],
+      "bytes": [
+        "added explicit V2 target bytes with the rederived framed-output digest"
+      ]
+    },
+    {
+      "fixture": "synthetic/v2-python-kind-vectors",
+      "semantic": [
+        "added pinned Python node-to-kind mapping and independent V2 kind/ID vectors"
+      ],
+      "bytes": [
+        "added pinned Python mapping and vector bytes"
+      ]
+    },
+    {
+      "fixture": "synthetic/v2-reference-ownership-vectors",
+      "semantic": [
+        "added V2 resolved and uncertain reference ownership vectors"
+      ],
+      "bytes": [
+        "added V2 reference ownership vector bytes"
+      ]
+    },
+    {
+      "fixture": "synthetic/v2-diagnostic-conformance-vectors",
+      "semantic": [
+        "added V2 prose-only diagnostic equivalence and non-normative tie-class vectors"
+      ],
+      "bytes": [
+        "added V2 diagnostic conformance vector bytes"
+      ]
+    },
+    {
+      "fixture": "synthetic/v2-diagnostic-projection-vectors",
+      "semantic": [
+        "separated normative conformance from exact non-normative diagnostic projections"
+      ],
+      "bytes": [
+        "added exact diagnostic projection and canonical digest bytes"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,157 @@
+{
+  "schema_version": 2,
+  "query_version": 2,
+  "conformance_expectations": {
+    "kind": "contract-conformance",
+    "normative": true,
+    "normative_fields": [
+      "exit",
+      "code",
+      "path",
+      "start",
+      "end"
+    ],
+    "error_normative_fields": [
+      "kind",
+      "code"
+    ],
+    "sort_key": [
+      "path",
+      "start",
+      "end",
+      "code"
+    ],
+    "tie_order_required": false,
+    "cross_implementation_output_bytes_required": false,
+    "cross_implementation_digest_required": false
+  },
+  "diagnostic_projections": [
+    {
+      "name": "reference-alpha",
+      "normative": false,
+      "output": {
+        "exit": 0,
+        "diagnostics": [
+          {
+            "code": "ambiguous_reference",
+            "message": "alpha first",
+            "path": "example.py",
+            "start": {
+              "row": 2,
+              "col": 4,
+              "offset": 30
+            },
+            "end": {
+              "row": 2,
+              "col": 9,
+              "offset": 35
+            },
+            "explanation": "alpha first explanation"
+          },
+          {
+            "code": "ambiguous_reference",
+            "message": "alpha second",
+            "path": "example.py",
+            "start": {
+              "row": 2,
+              "col": 4,
+              "offset": 30
+            },
+            "end": {
+              "row": 2,
+              "col": 9,
+              "offset": 35
+            },
+            "explanation": "alpha second explanation"
+          }
+        ],
+        "error": null
+      },
+      "canonical_sha256": "65197494581e690257b77ff6bcb22ca9a9076979415866c55d8d35bc58871582"
+    },
+    {
+      "name": "reference-beta",
+      "normative": false,
+      "output": {
+        "exit": 0,
+        "diagnostics": [
+          {
+            "code": "ambiguous_reference",
+            "message": "beta second",
+            "path": "example.py",
+            "start": {
+              "row": 2,
+              "col": 4,
+              "offset": 30
+            },
+            "end": {
+              "row": 2,
+              "col": 9,
+              "offset": 35
+            },
+            "explanation": "beta second explanation"
+          },
+          {
+            "code": "ambiguous_reference",
+            "message": "beta first",
+            "path": "example.py",
+            "start": {
+              "row": 2,
+              "col": 4,
+              "offset": 30
+            },
+            "end": {
+              "row": 2,
+              "col": 9,
+              "offset": 35
+            },
+            "explanation": "beta first explanation"
+          }
+        ],
+        "error": null
+      },
+      "canonical_sha256": "efd90f1f8c8e0eebc34b7241d2820b00e50835c6886b012ad228d5ef12c6cb66"
+    },
+    {
+      "name": "reference-gamma",
+      "normative": false,
+      "output": {
+        "exit": 0,
+        "diagnostics": [
+          {
+            "code": "ambiguous_reference",
+            "message": "row two",
+            "path": "example.py",
+            "start": {
+              "row": 2,
+              "col": 0,
+              "offset": 20
+            },
+            "end": {
+              "row": 2,
+              "col": 7,
+              "offset": 27
+            }
+          },
+          {
+            "code": "ambiguous_reference",
+            "message": "row ten",
+            "path": "example.py",
+            "start": {
+              "row": 10,
+              "col": 0,
+              "offset": 110
+            },
+            "end": {
+              "row": 10,
+              "col": 7,
+              "offset": 117
+            }
+          }
+        ],
+        "error": null
+      },
+      "canonical_sha256": "17b6ba8bd346661c8785d6741b6d2a2a56c2757372f3b16827b4749e3f9f68a6"
+    }
+  ]
+}
