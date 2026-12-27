@@ -298,7 +298,12 @@ def test_sc5_framed_digests_rederive_and_canonical_vectors_independent() -> None
     framed_count = 0
     for manifest in _corpus().values():
         det = manifest["expectation"].get("deterministic_bytes")
-        assert isinstance(det, dict) and det["format"] == "compact-utf8-single-lf"
+        assert isinstance(det, dict)
+        expected_format = {
+            "framed-output": "compact-utf8-single-lf",
+            "canonical-bytes": "rfc8785",
+        }[det["covers"]]
+        assert det["format"] == expected_format
         result = manifest["expectation"].get("result")
         if det["covers"] == "framed-output" and result is not None:
             assert det["sha256"] == framed_bytes_sha256(result), manifest["case_id"]
@@ -307,6 +312,7 @@ def test_sc5_framed_digests_rederive_and_canonical_vectors_independent() -> None
     for name in ("canonical-onesuite-inline.json", "canonical-decorated-fetch.json"):
         vector = _load(MANIFESTS / name)
         det = vector["expectation"]["deterministic_bytes"]
+        assert det["format"] == "rfc8785"
         assert det["covers"] == "canonical-bytes"
         assert det["sha256"] != framed_bytes_sha256(vector["expectation"]["result"])
 

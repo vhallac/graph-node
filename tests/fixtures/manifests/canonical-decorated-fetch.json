@@ -54,7 +54,7 @@
       "no whole-result digest field appears in the value; the only specified digests are symbol IDs and body hashes (§7.5, §8.4, §13)"
     ],
     "deterministic_bytes": {
-      "format": "compact-utf8-single-lf",
+      "format": "rfc8785",
       "covers": "canonical-bytes",
       "sha256": "2648ea23fb859dd8ddf28f9ef3f6e5beb768984e223ba780601f9334535f78fa"
     }

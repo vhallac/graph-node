@@ -54,7 +54,7 @@
       "the symbol ID is the lowercase SHA-256 of the RFC 8785 canonical identity array [language, qualified_name, kind, path, start_position] (§7.5)"
     ],
     "deterministic_bytes": {
-      "format": "compact-utf8-single-lf",
+      "format": "rfc8785",
       "covers": "canonical-bytes",
       "sha256": "f4f4ac0dfd8061e7affd35ceac2b99a8e3721f5ac77e8dd6755255798bc1f7e7"
     }

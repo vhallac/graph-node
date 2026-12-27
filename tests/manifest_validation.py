@@ -123,21 +123,22 @@ def validate_case(manifest: dict[str, Any]) -> None:
             "explicit-exclusion requires reviewed_by",
         )
 
-    # Deterministic-byte expectation (DATA-3, §12): framing bytes are separate
-    # from canonical hash bytes.
+    # Deterministic-byte expectation (DATA-3, §12/§13): framing bytes are
+    # separate from canonical hash bytes and each coverage has one format.
     det = expectation.get("deterministic_bytes")
     _require(isinstance(det, dict), "deterministic_bytes expectation is required")
-    _require(
-        det.get("format") == "compact-utf8-single-lf",
-        "deterministic_bytes.format must be compact-utf8-single-lf (§12)",
-    )
     _require(
         isinstance(det.get("sha256"), str) and SHA256_RE.match(det["sha256"]),
         "deterministic_bytes.sha256 must be a lowercase sha-256 hex digest",
     )
     _require(
-        det.get("covers") in {"framed-output", "canonical-bytes"},
-        "deterministic_bytes.covers must name framed-output or canonical-bytes",
+        (det.get("format"), det.get("covers"))
+        in {
+            ("compact-utf8-single-lf", "framed-output"),
+            ("rfc8785", "canonical-bytes"),
+        },
+        "deterministic_bytes.format/covers must pair compact-utf8-single-lf "
+        "with framed-output or rfc8785 with canonical-bytes (§12/§13)",
     )
 
 

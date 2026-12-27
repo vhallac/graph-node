@@ -22,7 +22,7 @@ import pytest
 import tree_sitter_python
 from tree_sitter import Language, Parser
 
-from manifest_validation import framed_bytes_sha256, validate_case
+from manifest_validation import ManifestError, framed_bytes_sha256, validate_case
 
 TESTS = Path(__file__).resolve().parent
 FIXTURES = TESTS / "fixtures"
@@ -38,6 +38,10 @@ CANONICAL_GOLDENS = {
     "canonical-decorated-fetch",
 }
 ALL_GOLDENS = sorted(FRAMED_GOLDENS | CANONICAL_GOLDENS)
+FORMAT_BY_COVERS = {
+    "framed-output": "compact-utf8-single-lf",
+    "canonical-bytes": "rfc8785",
+}
 
 SAFE_MAX = 2**53 - 1
 
@@ -197,10 +201,29 @@ def test_sc5_canonical_and_output_vectors_exist() -> None:
         assert expectation["exit"] == 0 and expectation["error"] is None
         assert expectation["negative_assertions"]
         det = expectation["deterministic_bytes"]
-        assert det["format"] == "compact-utf8-single-lf"
-        assert det["covers"] in {"framed-output", "canonical-bytes"}
+        assert det["covers"] in FORMAT_BY_COVERS
+        assert det["format"] == FORMAT_BY_COVERS[det["covers"]]
     assert _load(MANIFESTS / "canonical-onesuite-inline.json")["expectation"]["result"] == RESULT_ONESUITE
     assert _load(MANIFESTS / "canonical-decorated-fetch.json")["expectation"]["result"] == RESULT_DECORATED
+
+
+# §12/§13: format and coverage are one paired metadata choice.
+@pytest.mark.parametrize(
+    ("name", "format_name", "covers"),
+    [
+        ("bytes-onesuite-inline", "rfc8785", "framed-output"),
+        ("canonical-onesuite-inline", "compact-utf8-single-lf", "canonical-bytes"),
+    ],
+)
+def test_deterministic_bytes_format_covers_mismatch_rejected(
+    name: str, format_name: str, covers: str
+) -> None:
+    manifest = _load(MANIFESTS / f"{name}.json")
+    det = manifest["expectation"]["deterministic_bytes"]
+    det["format"] = format_name
+    det["covers"] = covers
+    with pytest.raises(ManifestError, match="format/covers must pair"):
+        validate_case(manifest)
 
 
 # claim: issue-1-EXT-3/exact-value-raw-rfc8785
@@ -216,7 +239,8 @@ def test_ext3_exact_value_raw_rfc8785_without_framing_lf() -> None:
         det = manifest["expectation"]["deterministic_bytes"]
         assert det["covers"] == "canonical-bytes"
         canonical = rfc8785(result).encode("utf-8")
-        assert not canonical.endswith(b"\n")  # no framing LF (§13)
+        assert not canonical.startswith(b"\n")  # no framing LF (§13)
+        assert not canonical.endswith(b"\n")
         assert canonical.endswith(b"}")
         assert canonical_sha256(result) == det["sha256"]
         framed = (json.dumps(result, sort_keys=True, separators=(",", ":"), ensure_ascii=False) + "\n").encode("utf-8")
@@ -225,6 +249,8 @@ def test_ext3_exact_value_raw_rfc8785_without_framing_lf() -> None:
         assert canonical_sha256(drifted) != det["sha256"]  # a different value fails
         spaced = json.dumps(result, sort_keys=True, indent=1).encode("utf-8")
         assert hashlib.sha256(spaced).hexdigest() != det["sha256"]  # non-RFC-8785 bytes fail
+    # String newlines are value content: escaped, never trimmed or literal LF.
+    assert rfc8785("\nalpha\nbeta\n") == '"\\nalpha\\nbeta\\n"'
 
 
 # claim: issue-1-EXT-7/separate-independent-vectors

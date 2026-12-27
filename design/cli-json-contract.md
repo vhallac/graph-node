@@ -185,10 +185,13 @@ The signature is the exact source text from the `def`/`async def` header through
 - Output is compact UTF-8 JSON: object keys sorted by Unicode code point; arrays in contract order (§9 symbols/call sites, §10 edges, §11.2 diagnostics); no insignificant whitespace.
 - Output contains no timestamps, no absolute paths (all paths are repository-relative), and no `truncation` or limit metadata (§3).
 - The serialized document ends with exactly one trailing LF (`\n`); there are no other framing bytes.
+- A `deterministic_bytes` expectation with `covers: "framed-output"` uses `format: "compact-utf8-single-lf"`.
 
 ## 13. Canonical hashing
 
 - The canonical hashing input is the exact result JSON value serialized as raw RFC 8785 canonical bytes: no added framing LF, distinct from the §12 output framing bytes.
+- RFC 8785 adds no leading or trailing LF and emits no insignificant whitespace. Newlines within JSON string values are preserved as escaped `\n` sequences, not literal LF bytes; no characters are trimmed from the exact JSON value.
+- A `deterministic_bytes` expectation with `covers: "canonical-bytes"` uses `format: "rfc8785"`.
 - Integers in the canonical form stay within RFC 8785's interoperable safe range; out-of-range values cannot appear in V1 output.
 - No whole-result digest field is introduced by V1 beyond what explicit sections define (symbol ID §7.5, body hash §8.4); an unspecified extra digest is a contract violation.
 - Output-byte expectations and canonical-hash expectations are validated by separate, independent vectors; neither may be derived from the other.
