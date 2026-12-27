@@ -25,7 +25,7 @@ from manifest_validation import (
     validate_case,
     validate_missing_answer_draft,
     validate_migration,
-    validate_v2_reference_snapshots,
+    validate_v2_diagnostic_projections,
 )
 
 TESTS = Path(__file__).resolve().parent
@@ -33,7 +33,7 @@ MANIFESTS = TESTS / "fixtures" / "manifests"
 SOURCES = TESTS / "fixtures" / "sources"
 SYNTHETIC = TESTS / "synthetic"
 FOUNDATION = MANIFESTS / "direct-call-minimal.json"
-V2_SNAPSHOTS = SYNTHETIC / "v2" / "reference-snapshot-vectors.json"
+V2_PROJECTIONS = SYNTHETIC / "v2" / "diagnostic-projection-vectors.json"
 
 
 def _load(path: Path) -> dict:
@@ -476,20 +476,20 @@ def test_guar_corpus_is_self_derivable_without_execution() -> None:
 # claim: issue-8-BR-8/Q2-A/test_br8_prose_differences_do_not_require_equal_bytes_or_digests
 # claim text: Cross-implementation output-byte and digest equality is not
 #   required when non-normative prose differs.
-# scenario: Scenario: Reference vectors hash exact values without cross-implementation
-#   prose equality
-#   Given reference snapshots whose non-normative prose differs between implementations
-#   When exact reference outputs are canonicalized and hashed for reference vectors
+# scenario: Scenario: Diagnostic projections hash exact projected values without
+#   cross-implementation prose equality
+#   Given diagnostic projections whose non-normative prose differs between implementations
+#   When exact diagnostic projections are canonicalized and hashed for the projection vectors
 #   Then RFC 8785 hashing applies to each exact value
-#   And each reference snapshot pins its own exact prose and order
+#   And each diagnostic projection pins its own exact prose and order
 #   And cross-implementation output-byte or digest equality is not required when prose differs
 def test_br8_prose_differences_do_not_require_equal_bytes_or_digests() -> None:
-    document = _load(V2_SNAPSHOTS)
-    validate_v2_reference_snapshots(document)
-    left, right = document["reference_snapshots"]
+    document = _load(V2_PROJECTIONS)
+    validate_v2_diagnostic_projections(document)
+    by_name = {p["name"]: p for p in document["diagnostic_projections"]}
+    left, right = by_name["reference-alpha"], by_name["reference-beta"]
     assert left["output"] != right["output"]
     assert left["canonical_sha256"] != right["canonical_sha256"]
-    assert left["framed_output_sha256"] != right["framed_output_sha256"]
 
     def normative(output: dict) -> tuple:
         return (
@@ -512,9 +512,9 @@ def test_br8_prose_differences_do_not_require_equal_bytes_or_digests() -> None:
     invalid = copy.deepcopy(document)
     invalid["conformance_expectations"]["cross_implementation_output_bytes_required"] = True
     with pytest.raises(ManifestError, match="output-byte equality"):
-        validate_v2_reference_snapshots(invalid)
+        validate_v2_diagnostic_projections(invalid)
 
     invalid = copy.deepcopy(document)
     invalid["conformance_expectations"]["cross_implementation_digest_required"] = True
     with pytest.raises(ManifestError, match="digest equality"):
-        validate_v2_reference_snapshots(invalid)
+        validate_v2_diagnostic_projections(invalid)

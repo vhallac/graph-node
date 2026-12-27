@@ -11,8 +11,16 @@
             "code": "unresolved_reference",
             "message": "No definition matches the reference.",
             "path": "example.py",
-            "start": { "row": 1, "col": 4, "offset": 10 },
-            "end": { "row": 1, "col": 11, "offset": 17 },
+            "start": {
+              "row": 1,
+              "col": 4,
+              "offset": 10
+            },
+            "end": {
+              "row": 1,
+              "col": 11,
+              "offset": 17
+            },
             "explanation": "The edge remains unresolved."
           }
         ],
@@ -25,8 +33,16 @@
             "code": "unresolved_reference",
             "message": "This reference has no static target.",
             "path": "example.py",
-            "start": { "row": 1, "col": 4, "offset": 10 },
-            "end": { "row": 1, "col": 11, "offset": 17 },
+            "start": {
+              "row": 1,
+              "col": 4,
+              "offset": 10
+            },
+            "end": {
+              "row": 1,
+              "col": 11,
+              "offset": 17
+            },
             "explanation": "No candidate was selected."
           }
         ],
@@ -55,28 +71,199 @@
           "explanation": "Different guidance."
         }
       }
+    },
+    {
+      "name": "multi-row-ordering",
+      "left": {
+        "exit": 0,
+        "diagnostics": [
+          {
+            "code": "unresolved_reference",
+            "message": "row two",
+            "path": "example.py",
+            "start": {
+              "row": 2,
+              "col": 0,
+              "offset": 20
+            },
+            "end": {
+              "row": 2,
+              "col": 7,
+              "offset": 27
+            }
+          },
+          {
+            "code": "unresolved_reference",
+            "message": "row ten",
+            "path": "example.py",
+            "start": {
+              "row": 10,
+              "col": 0,
+              "offset": 110
+            },
+            "end": {
+              "row": 10,
+              "col": 7,
+              "offset": 117
+            }
+          }
+        ],
+        "error": null
+      },
+      "right": {
+        "exit": 0,
+        "diagnostics": [
+          {
+            "code": "unresolved_reference",
+            "message": "row two, other prose",
+            "path": "example.py",
+            "start": {
+              "row": 2,
+              "col": 0,
+              "offset": 20
+            },
+            "end": {
+              "row": 2,
+              "col": 7,
+              "offset": 27
+            }
+          },
+          {
+            "code": "unresolved_reference",
+            "message": "row ten, other prose",
+            "path": "example.py",
+            "start": {
+              "row": 10,
+              "col": 0,
+              "offset": 110
+            },
+            "end": {
+              "row": 10,
+              "col": 7,
+              "offset": 117
+            }
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "multi-column-ordering",
+      "left": {
+        "exit": 0,
+        "diagnostics": [
+          {
+            "code": "unresolved_reference",
+            "message": "column two",
+            "path": "example.py",
+            "start": {
+              "row": 3,
+              "col": 2,
+              "offset": 34
+            },
+            "end": {
+              "row": 3,
+              "col": 9,
+              "offset": 41
+            }
+          },
+          {
+            "code": "unresolved_reference",
+            "message": "column ten",
+            "path": "example.py",
+            "start": {
+              "row": 3,
+              "col": 10,
+              "offset": 42
+            },
+            "end": {
+              "row": 3,
+              "col": 17,
+              "offset": 49
+            }
+          }
+        ],
+        "error": null
+      },
+      "right": {
+        "exit": 0,
+        "diagnostics": [
+          {
+            "code": "unresolved_reference",
+            "message": "column two, other prose",
+            "path": "example.py",
+            "start": {
+              "row": 3,
+              "col": 2,
+              "offset": 34
+            },
+            "end": {
+              "row": 3,
+              "col": 9,
+              "offset": 41
+            }
+          },
+          {
+            "code": "unresolved_reference",
+            "message": "column ten, other prose",
+            "path": "example.py",
+            "start": {
+              "row": 3,
+              "col": 10,
+              "offset": 42
+            },
+            "end": {
+              "row": 3,
+              "col": 17,
+              "offset": 49
+            }
+          }
+        ],
+        "error": null
+      }
     }
   ],
   "tie_classes": [
     {
       "name": "prose-only-tie",
-      "sort_key": ["path", "start", "end", "code"],
+      "sort_key": [
+        "path",
+        "start",
+        "end",
+        "code"
+      ],
       "required_order": false,
       "diagnostics": [
         {
           "code": "ambiguous_reference",
           "message": "alpha prose",
           "path": "example.py",
-          "start": { "row": 2, "col": 4, "offset": 30 },
-          "end": { "row": 2, "col": 9, "offset": 35 },
+          "start": {
+            "row": 2,
+            "col": 4,
+            "offset": 30
+          },
+          "end": {
+            "row": 2,
+            "col": 9,
+            "offset": 35
+          },
           "explanation": "first explanation"
         },
         {
           "code": "ambiguous_reference",
           "message": "zeta prose",
           "path": "example.py",
-          "start": { "row": 2, "col": 4, "offset": 30 },
-          "end": { "row": 2, "col": 9, "offset": 35 },
+          "start": {
+            "row": 2,
+            "col": 4,
+            "offset": 30
+          },
+          "end": {
+            "row": 2,
+            "col": 9,
+            "offset": 35
+          },
           "explanation": "second explanation"
         }
       ]

@@ -60,10 +60,11 @@ contract/corpus vectors are under `tests/synthetic/v2/` and
 semantic and byte delta; prior V1 data remains byte-for-byte unchanged.
 
 V2 conformance expectations are separate from reference-implementation
-snapshots. Structured schemas, codes, locations, exits, identity, call sites,
-kind, ordering, and canonicalization are normative; message/explanation prose
-and reference snapshots are non-normative. Reference snapshots pin their own
-exact values and RFC 8785/framed digests, but cross-implementation byte or
+diagnostic projections. Structured schemas, codes, locations, exits, identity,
+call sites, kind, ordering, and canonicalization are normative;
+message/explanation prose and diagnostic projections are non-normative.
+Diagnostic projections pin their own exact projected values with an RFC 8785
+canonical digest (no framed-output digest), but cross-implementation byte or
 digest equality is not required when only prose differs.
 
 The corpus is validated by contract-only validators under `tests/` (run with

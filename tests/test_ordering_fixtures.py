@@ -285,8 +285,10 @@ def test_bvr_data4_diagnostic_fields_exact() -> None:
 
 
 # claim: issue-8-BR-6/Q2-A/test_br6_non_normative_diagnostic_ties_have_no_required_order
-# claim text: Message is excluded from normative diagnostic sort keys;
-#   non-normative ties have no required cross-implementation order.
+# claim text: Message is excluded from normative diagnostic sort keys; locations
+#   order by explicit null-first (row, col, offset) position tuples, discriminated
+#   by multi-row and multi-column vectors; non-normative ties have no required
+#   cross-implementation order.
 # scenario: Scenario: Non-normative diagnostic ties have no cross-implementation order
 #   Given diagnostics differ only in non-normative fields including message
 #   When diagnostics are ordered for contract conformance
@@ -317,3 +319,22 @@ def test_br6_non_normative_diagnostic_ties_have_no_required_order() -> None:
     invalid["tie_classes"][0]["required_order"] = True
     with pytest.raises(ManifestError, match="cross-implementation order"):
         validate_v2_diagnostic_vectors(invalid)
+
+    # Positional (row, col, offset) ordering is discriminated by vectors whose
+    # positions would sort differently under lexicographic JSON-key comparison
+    # (multi-digit rows and columns).
+    cases = {case["name"]: case for case in document["equivalence_cases"]}
+    for name in ("multi-row-ordering", "multi-column-ordering"):
+        assert name in cases
+        left_starts = [d["start"] for d in cases[name]["left"]["diagnostics"]]
+        assert left_starts == sorted(
+            left_starts, key=lambda p: (p["row"], p["col"], p["offset"])
+        )
+
+    reversed_rows = copy.deepcopy(document)
+    row_case = next(
+        case for case in reversed_rows["equivalence_cases"] if case["name"] == "multi-row-ordering"
+    )
+    row_case["left"]["diagnostics"].reverse()
+    with pytest.raises(ManifestError, match="normative diagnostic ordering"):
+        validate_v2_diagnostic_vectors(reversed_rows)

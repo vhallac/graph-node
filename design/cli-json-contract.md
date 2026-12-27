@@ -4,7 +4,7 @@ Status: normative for explicitly selected V1 `(1,1)` and V2 `(2,2)` records.
 Sections 1–14 preserve V1 behavior and define versioned migration; §§15–18
 additively define V2 behavior. V1 records and fixtures remain unchanged. V2
 conformance is determined by normative contract/corpus material, not by
-non-normative prose or reference snapshots. Scope lock: this file freezes
+non-normative prose or reference diagnostic projections. Scope lock: this file freezes
 approved issue #1 behavior and the reviewed V2 additions; sections must not
 contradict ADR 001 (Python 3.12+) or ADR 002 (deterministic local Tree-sitter
 core, separate conservative resolver, read-only sources, no network/credentials/LLM).
@@ -212,7 +212,7 @@ The signature is the exact source text from the `def`/`async def` header through
 - Test-only synthetic drafts may exercise these migration and missing-answer guards without publishing a later-version corpus or altering V1 expectations.
 - For the V1-to-V2 synthetic migration, `prior_version` and `target_version` are explicit objects containing exactly `schema_version` and `query_version`. The approved pairs are V1 `(1,1)` and V2 `(2,2)` respectively; missing, non-integer, ambiguous, or different pairs are invalid.
 - The V2 migration manifest's `deltas` list contains per-fixture objects with exactly `fixture`, `semantic`, and `bytes`. The two delta fields are lists describing the semantic and byte deltas. `goldens_changed` and the delta entries must exactly match the fixtures with actual semantic or byte deltas; an omitted delta is invalid.
-- A record that remains V1 must be unchanged semantically and byte-for-byte. A changed or added target record must be explicitly V2 `(2,2)`. The manifest's `reviewed_by` and `review_outcome` fields record the review.
+- A record that remains V1 must be unchanged semantically and byte-for-byte. A changed or added target record must be explicitly V2 `(2,2)`. The manifest's `reviewed_by` and `review_outcome` fields record the review; `review_outcome` must be exactly the single approved outcome `approved (operator review)` — any other value (for example `rejected` or `pending`) is invalid.
 
 ## 15. V2 Python kind mapping and pinned grammar
 
@@ -274,21 +274,23 @@ records. V1 records retain §§5–6 and §11 unchanged.
   digests to match when only non-normative prose differs. V1 output-byte and
   canonical-hash rules remain unchanged.
 
-## 18. V2 conformance versus reference snapshots
+## 18. V2 conformance versus diagnostic projections
 
 The following additive rules apply only to explicitly selected V2 `(2,2)`
 artifacts. V1 records and vectors retain §§12–14 unchanged.
 
-- Contract-conformance expectations and reference-implementation snapshots
-  are separate artifacts. Conformance expectations identify normative fields,
-  ordering, and equivalence; they never require an exact reference snapshot.
-- Every reference snapshot is explicitly non-normative and pins its own exact
-  output value, including message/explanation prose and array order. Its
-  canonical SHA-256 is computed over the raw RFC 8785 serialization of that
-  exact value without a framing LF; its framed-output SHA-256 is computed over
-  the §12 bytes.
-- Reference snapshots do not require cross-implementation output-byte or
+- Contract-conformance expectations and reference-implementation diagnostic
+  projections are separate artifacts. Conformance expectations identify
+  normative fields, ordering, and equivalence; they never require an exact
+  reference snapshot.
+- Every diagnostic projection is explicitly non-normative and pins its own
+  exact projected value (exit, the projected diagnostics, and the projected
+  error, including message/explanation prose and array order). Its canonical
+  SHA-256 is computed over the raw RFC 8785 serialization of that exact value
+  without a framing LF. A diagnostic projection is not a §12 output record and
+  carries no framed-output digest.
+- Diagnostic projections do not require cross-implementation output-byte or
   digest equality when non-normative prose differs. Conformance remains based
   on normative fields and tie-class equivalence.
-- A reference snapshot cannot be labeled normative or used as a conformance
+- A diagnostic projection cannot be labeled normative or used as a conformance
   requirement; doing so invalidates the V2 artifact.

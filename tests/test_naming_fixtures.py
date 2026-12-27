@@ -14,8 +14,10 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import importlib.metadata
 import json
 import re
+import tomllib
 from pathlib import Path
 
 import pytest  # noqa: F401
@@ -33,6 +35,7 @@ FIXTURES = TESTS / "fixtures"
 MANIFESTS = FIXTURES / "manifests"
 SOURCES = FIXTURES / "sources"
 SYNTHETIC = TESTS / "synthetic"
+REPO_ROOT = TESTS.parent
 NAMING = SOURCES / "naming"
 
 GOLDENS = tuple(
@@ -396,9 +399,45 @@ def _assert_v2_id(vector: dict) -> None:
 #     | function_definition whose containing block belongs to a class | method   |
 #     | async function_definition outside a class block               | function |
 #     | local function_definition outside a class block               | function |
+def _assert_real_pins(document: dict) -> None:
+    """Assert the fixture grammar pins match pyproject.toml and installed distributions."""
+    pyproject = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    declared = {
+        dep.split("==")[0]: dep.split("==")[1]
+        for dep in pyproject["project"]["dependencies"]
+        if "==" in dep
+    }
+    assert declared == {
+        "tree-sitter": "0.27.0",
+        "tree-sitter-python": "0.25.0",
+    }
+    for distribution, pinned in declared.items():
+        assert importlib.metadata.version(distribution) == pinned, distribution
+    assert document["grammar"] == declared
+
+
+# claim: issue-8-SC-6/5/test_sc6_pinned_python_kind_mapping
+# claim text: Pinned Python grammar versions and the published node-to-kind
+#   mapping freeze the affected kinds. The pinned versions are the real
+#   pyproject.toml constraints and the actually installed distributions.
+# scenario: Scenario Outline: Pinned Python grammar and mapping freeze kind-derived identity
+#   Given tree-sitter 0.27.0 and tree-sitter-python 0.25.0 are pinned
+#   And the pinned versions match pyproject.toml and the installed distributions
+#   And the published Python node-to-kind mapping is in force
+#   When the maintainer derives a symbol from <node context>
+#   Then its published kind is <kind>
+#   And its symbol ID matches the independently derived V2 vector for that pinned mapping
+#   Examples:
+#     | node context                                                  | kind     |
+#     | decorated class_definition                                    | class    |
+#     | decorated function_definition outside a class block           | function |
+#     | function_definition whose containing block belongs to a class | method   |
+#     | async function_definition outside a class block               | function |
+#     | local function_definition outside a class block               | function |
 def test_sc6_pinned_python_kind_mapping() -> None:
     document = _load(SYNTHETIC / "v2" / "python-kind-vectors.json")
     validate_v2_kind_vectors(document)
+    _assert_real_pins(document)
     expected = {
         "decorated_class": "class",
         "decorated_function": "function",
@@ -409,6 +448,7 @@ def test_sc6_pinned_python_kind_mapping() -> None:
     assert {vector["name"]: vector["kind"] for vector in document["vectors"]} == expected
     for vector in document["vectors"]:
         _assert_v2_kind(vector)
+        _assert_v2_id(vector)
 
 
 # claim: issue-8-SC-7/5/test_sc7_kind_derived_ids_match_independent_v2_vectors

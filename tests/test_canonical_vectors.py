@@ -28,14 +28,14 @@ from manifest_validation import (
     ManifestError,
     framed_bytes_sha256,
     validate_case,
-    validate_v2_reference_snapshots,
+    validate_v2_diagnostic_projections,
 )
 
 TESTS = Path(__file__).resolve().parent
 FIXTURES = TESTS / "fixtures"
 MANIFESTS = FIXTURES / "manifests"
 BYTES = FIXTURES / "sources" / "bytes"
-V2_SNAPSHOTS = TESTS / "synthetic" / "v2" / "reference-snapshot-vectors.json"
+V2_PROJECTIONS = TESTS / "synthetic" / "v2" / "diagnostic-projection-vectors.json"
 
 FRAMED_GOLDENS = {
     "bytes-onesuite-inline",
@@ -419,89 +419,91 @@ def test_data5_vectors_carry_value_algorithm_and_separate_framing() -> None:
     assert not (framed_digests & canonical_digests)
 
 
-# claim: issue-8-SC-8/6/test_sc8_v2_conformance_and_snapshots_are_separate
+# claim: issue-8-SC-8/6/test_sc8_v2_conformance_and_projections_are_separate
 # claim text: Contract-conformance expectations and exact reference-implementation
-#   snapshots are separate; snapshots are labeled non-normative and are not
-#   conformance requirements.
-# scenario: Scenario: Conformance expectations are separate from reference snapshots
-#   Given contract-conformance expectations and exact reference-implementation outputs
+#   diagnostic projections are separate; projections are labeled non-normative
+#   and are not conformance requirements.
+# scenario: Scenario: Conformance expectations are separate from diagnostic projections
+#   Given contract-conformance expectations and exact reference-implementation
+#   diagnostic projections
 #   When the maintainer publishes the target corpus
-#   Then conformance expectations and reference snapshots are separate
-#   And reference snapshots are labeled non-normative
-#   And reference snapshots are not conformance requirements
-def test_sc8_v2_conformance_and_snapshots_are_separate() -> None:
-    document = _load(V2_SNAPSHOTS)
-    validate_v2_reference_snapshots(document)
+#   Then conformance expectations and diagnostic projections are separate
+#   And diagnostic projections are labeled non-normative
+#   And diagnostic projections are not conformance requirements
+def test_sc8_v2_conformance_and_projections_are_separate() -> None:
+    document = _load(V2_PROJECTIONS)
+    validate_v2_diagnostic_projections(document)
     conformance = document["conformance_expectations"]
     assert conformance["kind"] == "contract-conformance"
     assert conformance["normative"] is True
     assert all(
-        snapshot["normative"] is False for snapshot in document["reference_snapshots"]
+        projection["normative"] is False for projection in document["diagnostic_projections"]
     )
 
 
-# claim: issue-8-BR-4/Acceptance-4/test_br4_reference_snapshots_are_not_conformance
-# claim text: Reference snapshots are labeled non-normative and are not
-#   conformance requirements; a normative snapshot is invalid.
-# scenario: Scenario: Conformance expectations are separate from reference snapshots
-#   Given contract-conformance expectations and exact reference-implementation outputs
+# claim: issue-8-BR-4/Acceptance-4/test_br4_diagnostic_projections_are_not_conformance
+# claim text: Diagnostic projections are labeled non-normative and are not
+#   conformance requirements; a normative projection is invalid.
+# scenario: Scenario: Conformance expectations are separate from diagnostic projections
+#   Given contract-conformance expectations and exact reference-implementation
+#   diagnostic projections
 #   When the maintainer publishes the target corpus
-#   Then conformance expectations and reference snapshots are separate
-#   And reference snapshots are labeled non-normative
-#   And reference snapshots are not conformance requirements
-def test_br4_reference_snapshots_are_not_conformance() -> None:
-    document = _load(V2_SNAPSHOTS)
-    validate_v2_reference_snapshots(document)
+#   Then conformance expectations and diagnostic projections are separate
+#   And diagnostic projections are labeled non-normative
+#   And diagnostic projections are not conformance requirements
+def test_br4_diagnostic_projections_are_not_conformance() -> None:
+    document = _load(V2_PROJECTIONS)
+    validate_v2_diagnostic_projections(document)
     invalid = copy.deepcopy(document)
-    invalid["reference_snapshots"][0]["normative"] = True
+    invalid["diagnostic_projections"][0]["normative"] = True
     with pytest.raises(ManifestError, match="explicitly non-normative"):
-        validate_v2_reference_snapshots(invalid)
+        validate_v2_diagnostic_projections(invalid)
 
 
-# claim: issue-8-BR-7/Q2-A/test_br7_reference_vectors_hash_exact_values
-# claim text: Reference vectors retain RFC 8785 hashing of each exact value;
-#   hashing normalized or prose-projected values fails the vector.
-# scenario: Scenario: Reference vectors hash exact values without cross-implementation
-#   prose equality
-#   Given reference snapshots whose non-normative prose differs between implementations
-#   When exact reference outputs are canonicalized and hashed for reference vectors
+# claim: issue-8-BR-7/Q2-A/test_br7_projection_vectors_hash_exact_values
+# claim text: Projection vectors retain RFC 8785 hashing of each exact projected
+#   value; hashing normalized or prose-projected values fails the vector.
+# scenario: Scenario: Diagnostic projections hash exact projected values
+#   without cross-implementation prose equality
+#   Given diagnostic projections whose non-normative prose differs between implementations
+#   When exact diagnostic projections are canonicalized and hashed for the projection vectors
 #   Then RFC 8785 hashing applies to each exact value
-#   And each reference snapshot pins its own exact prose and order
+#   And each diagnostic projection pins its own exact prose and order
 #   And cross-implementation output-byte or digest equality is not required when prose differs
-def test_br7_reference_vectors_hash_exact_values() -> None:
-    document = _load(V2_SNAPSHOTS)
-    validate_v2_reference_snapshots(document)
-    snapshot = document["reference_snapshots"][0]
-    assert not rfc8785(snapshot["output"]).endswith("\n")
-    assert snapshot["canonical_sha256"] == canonical_sha256(snapshot["output"])
-    assert snapshot["framed_output_sha256"] == framed_bytes_sha256(snapshot["output"])
+def test_br7_projection_vectors_hash_exact_values() -> None:
+    document = _load(V2_PROJECTIONS)
+    validate_v2_diagnostic_projections(document)
+    projection = document["diagnostic_projections"][0]
+    assert not rfc8785(projection["output"]).endswith("\n")
+    assert projection["canonical_sha256"] == canonical_sha256(projection["output"])
 
-    projected = copy.deepcopy(snapshot["output"])
+    projected = copy.deepcopy(projection["output"])
     for diagnostic in projected["diagnostics"]:
         diagnostic["message"] = "normalized prose"
         diagnostic.pop("explanation")
-    assert canonical_sha256(projected) != snapshot["canonical_sha256"]
+    assert canonical_sha256(projected) != projection["canonical_sha256"]
 
     invalid = copy.deepcopy(document)
-    invalid["reference_snapshots"][0]["canonical_sha256"] = canonical_sha256(projected)
-    with pytest.raises(ManifestError, match="exact reference value"):
-        validate_v2_reference_snapshots(invalid)
+    invalid["diagnostic_projections"][0]["canonical_sha256"] = canonical_sha256(projected)
+    with pytest.raises(ManifestError, match="exact diagnostic projection value"):
+        validate_v2_diagnostic_projections(invalid)
 
 
-# claim: issue-8-BR-9/Q2-A/test_br9_reference_snapshots_pin_exact_prose_and_order
-# claim text: Each reference snapshot pins its own exact prose and array order
-#   separately, with a digest over that exact value.
-# scenario: Scenario: Reference vectors hash exact values without cross-implementation
-#   prose equality
-#   Given reference snapshots whose non-normative prose differs between implementations
-#   When exact reference outputs are canonicalized and hashed for reference vectors
+# claim: issue-8-BR-9/Q2-A/test_br9_diagnostic_projections_pin_exact_prose_and_order
+# claim text: Each diagnostic projection pins its own exact prose and array order
+#   separately, with a canonical digest over that exact value.
+# scenario: Scenario: Diagnostic projections hash exact projected values
+#   without cross-implementation prose equality
+#   Given diagnostic projections whose non-normative prose differs between implementations
+#   When exact diagnostic projections are canonicalized and hashed for the projection vectors
 #   Then RFC 8785 hashing applies to each exact value
-#   And each reference snapshot pins its own exact prose and order
+#   And each diagnostic projection pins its own exact prose and order
 #   And cross-implementation output-byte or digest equality is not required when prose differs
-def test_br9_reference_snapshots_pin_exact_prose_and_order() -> None:
-    document = _load(V2_SNAPSHOTS)
-    validate_v2_reference_snapshots(document)
-    alpha, beta = document["reference_snapshots"]
+def test_br9_diagnostic_projections_pin_exact_prose_and_order() -> None:
+    document = _load(V2_PROJECTIONS)
+    validate_v2_diagnostic_projections(document)
+    by_name = {p["name"]: p for p in document["diagnostic_projections"]}
+    alpha, beta = by_name["reference-alpha"], by_name["reference-beta"]
     assert [d["message"] for d in alpha["output"]["diagnostics"]] == [
         "alpha first",
         "alpha second",
@@ -512,9 +514,8 @@ def test_br9_reference_snapshots_pin_exact_prose_and_order() -> None:
     ]
 
     reordered = copy.deepcopy(document)
-    output = reordered["reference_snapshots"][0]["output"]
+    output = reordered["diagnostic_projections"][0]["output"]
     output["diagnostics"].reverse()
-    reordered["reference_snapshots"][0]["canonical_sha256"] = canonical_sha256(output)
-    reordered["reference_snapshots"][0]["framed_output_sha256"] = framed_bytes_sha256(output)
-    validate_v2_reference_snapshots(reordered)
-    assert reordered["reference_snapshots"][0]["canonical_sha256"] != alpha["canonical_sha256"]
+    reordered["diagnostic_projections"][0]["canonical_sha256"] = canonical_sha256(output)
+    validate_v2_diagnostic_projections(reordered)
+    assert reordered["diagnostic_projections"][0]["canonical_sha256"] != alpha["canonical_sha256"]

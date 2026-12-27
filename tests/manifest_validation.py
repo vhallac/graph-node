@@ -30,6 +30,11 @@ def _require(condition: bool, message: str) -> None:
         raise ManifestError(message)
 
 
+# §14: exactly one review outcome approves a migration manifest; every other
+# value (for example rejected or pending) is invalid.
+APPROVED_MIGRATION_OUTCOME = "approved (operator review)"
+
+
 _RFC8785_SAFE_MAX = 2**53 - 1
 _RFC8785_ESCAPES = {
     '"': '\\"',
@@ -87,6 +92,24 @@ def _rfc8785_sha256(value: Any) -> str:
 
 def load_json(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _explicit_int(value: Any) -> bool:
+    """True only for a real JSON integer; booleans and floats are excluded."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _require_explicit_v2_versions(document: dict[str, Any], label: str) -> None:
+    """Strict (2,2) selection: explicit integers, never bool or float (§14)."""
+    _require(
+        _explicit_int(document.get("schema_version"))
+        and _explicit_int(document.get("query_version")),
+        f"{label} versions must be explicit integers",
+    )
+    _require(
+        document["schema_version"] == 2 and document["query_version"] == 2,
+        f"{label} require explicit (2,2) versions",
+    )
 
 
 def validate_case(manifest: dict[str, Any]) -> None:
@@ -165,6 +188,16 @@ def validate_case(manifest: dict[str, Any]) -> None:
                 result.get("status") in STATUS_ENUM,
                 "result.status must be a §4 status enum value",
             )
+            for field in ("schema_version", "query_version"):
+                _require(
+                    _explicit_int(result.get(field)),
+                    f"result.{field} must be an explicit integer",
+                )
+            _require(
+                (result["schema_version"], result["query_version"])
+                == (manifest["schema_version"], manifest["query_version"]),
+                "nested result versions must match the case envelope",
+            )
         for diag in expectation["diagnostics"]:
             _require(
                 isinstance(diag, dict)
@@ -194,6 +227,26 @@ def validate_case(manifest: dict[str, Any]) -> None:
         },
         "deterministic_bytes.format/covers must pair compact-utf8-single-lf "
         "with framed-output or rfc8785 with canonical-bytes (§12/§13)",
+    )
+    # Rederive the digest over the exact expected payload according to covers;
+    # a stale digest is invalid (§12/§13). Explicit exclusions carry no payload.
+    if expectation.get("kind") not in {"golden", "negative"}:
+        return
+    payload = expectation.get("result")
+    if payload is None:
+        payload = expectation.get("error")
+    _require(
+        payload is not None,
+        "deterministic_bytes requires a result or error payload to cover",
+    )
+    rederived = (
+        framed_bytes_sha256(payload)
+        if det["covers"] == "framed-output"
+        else _rfc8785_sha256(payload)
+    )
+    _require(
+        det["sha256"] == rederived,
+        "deterministic_bytes.sha256 must match the rederived digest of the expected payload",
     )
 
 
@@ -334,6 +387,11 @@ def validate_v2_migration(
         isinstance(review_outcome, str) and review_outcome,
         "migration manifest needs a review outcome",
     )
+    _require(
+        review_outcome == APPROVED_MIGRATION_OUTCOME,
+        "migration review outcome must be the single approved outcome "
+        f"'{APPROVED_MIGRATION_OUTCOME}'",
+    )
 
     deltas = draft.get("deltas")
     _require(isinstance(deltas, list) and deltas, "every intended delta must be listed")
@@ -429,10 +487,7 @@ V2_PYTHON_KIND_MAPPING = {
 def validate_v2_kind_vectors(document: dict[str, Any]) -> None:
     """Validate the published V2 Python pins, mapping, and vector envelope."""
     _require(isinstance(document, dict), "V2 kind vector document must be an object")
-    _require(
-        document.get("schema_version") == 2 and document.get("query_version") == 2,
-        "V2 kind vectors require explicit (2,2) versions",
-    )
+    _require_explicit_v2_versions(document, "V2 kind vectors")
     _require(document.get("language") == "python", "V2 kind vectors must be Python")
     _require(
         document.get("grammar") == V2_GRAMMAR_PINS,
@@ -518,10 +573,7 @@ def _validate_v2_location(value: Any, field: str) -> None:
 def validate_v2_reference_vectors(document: dict[str, Any]) -> None:
     """Validate V2 resolved/uncertain reference ownership and retention."""
     _require(isinstance(document, dict), "V2 reference vectors must be an object")
-    _require(
-        document.get("schema_version") == 2 and document.get("query_version") == 2,
-        "V2 reference vectors require explicit (2,2) versions",
-    )
+    _require_explicit_v2_versions(document, "V2 reference vectors")
     symbols = document.get("symbols")
     _require(isinstance(symbols, list) and symbols, "V2 symbols must be a non-empty list")
     symbol_ids: set[str] = set()
@@ -695,18 +747,19 @@ def _v2_error_identity(error: dict[str, Any] | None) -> str | None:
     )
 
 
-def _v2_diagnostic_sort_key(diagnostic: dict[str, Any]) -> tuple:
-    def part(value: Any) -> tuple:
-        if value is None:
-            return (0, "")
-        if isinstance(value, dict):
-            value = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-        return (1, value)
+def _v2_position_sort_key(position: dict[str, Any] | None) -> tuple:
+    """Null-first (row, col, offset) positional ordering (§11.2)."""
+    if position is None:
+        return (0,)
+    return (1, position["row"], position["col"], position["offset"])
 
+
+def _v2_diagnostic_sort_key(diagnostic: dict[str, Any]) -> tuple:
+    path = diagnostic["path"]
     return (
-        part(diagnostic["path"]),
-        part(diagnostic["start"]),
-        part(diagnostic["end"]),
+        (0,) if path is None else (1, path),
+        _v2_position_sort_key(diagnostic["start"]),
+        _v2_position_sort_key(diagnostic["end"]),
         diagnostic["code"],
     )
 
@@ -723,10 +776,7 @@ def _v2_diagnostic_identity(diagnostic: dict[str, Any]) -> str:
 def validate_v2_diagnostic_vectors(document: dict[str, Any]) -> None:
     """Validate V2 prose equivalence and non-normative diagnostic ties."""
     _require(isinstance(document, dict), "V2 diagnostic vectors must be an object")
-    _require(
-        document.get("schema_version") == 2 and document.get("query_version") == 2,
-        "V2 diagnostic vectors require explicit (2,2) versions",
-    )
+    _require_explicit_v2_versions(document, "V2 diagnostic vectors")
 
     cases = document.get("equivalence_cases")
     _require(isinstance(cases, list) and cases, "V2 equivalence cases must be a non-empty list")
@@ -857,23 +907,20 @@ def _validate_v2_snapshot_output(output: Any, field: str) -> None:
     _require(keys == sorted(keys), f"{field} must use normative diagnostic ordering")
 
 
-def validate_v2_reference_snapshots(document: dict[str, Any]) -> None:
-    """Validate separate V2 conformance expectations and exact snapshots (§18)."""
-    _require(isinstance(document, dict), "V2 reference snapshot document must be an object")
+def validate_v2_diagnostic_projections(document: dict[str, Any]) -> None:
+    """Validate separate V2 conformance expectations and exact diagnostic projections (§18)."""
+    _require(isinstance(document, dict), "V2 diagnostic projection document must be an object")
     _require(
         set(document)
         == {
             "schema_version",
             "query_version",
             "conformance_expectations",
-            "reference_snapshots",
+            "diagnostic_projections",
         },
-        "V2 reference snapshot document has an invalid artifact layout",
+        "V2 diagnostic projection document has an invalid artifact layout",
     )
-    _require(
-        document["schema_version"] == 2 and document["query_version"] == 2,
-        "V2 reference snapshots require explicit (2,2) versions",
-    )
+    _require_explicit_v2_versions(document, "V2 diagnostic projections")
 
     conformance = document["conformance_expectations"]
     conformance_fields = {
@@ -919,49 +966,45 @@ def validate_v2_reference_snapshots(document: dict[str, Any]) -> None:
         "V2 conformance must not require cross-implementation digest equality",
     )
 
-    snapshots = document["reference_snapshots"]
+    projections = document["diagnostic_projections"]
     _require(
-        isinstance(snapshots, list) and snapshots,
-        "V2 reference snapshots must be a non-empty list",
+        isinstance(projections, list) and projections,
+        "V2 diagnostic projections must be a non-empty list",
     )
     names: set[str] = set()
-    snapshot_fields = {
+    projection_fields = {
         "name",
         "normative",
         "output",
         "canonical_sha256",
-        "framed_output_sha256",
     }
-    for snapshot in snapshots:
+    for projection in projections:
         _require(
-            isinstance(snapshot, dict) and set(snapshot) == snapshot_fields,
-            "each V2 reference snapshot must contain exactly its name, status, output, and digests",
+            isinstance(projection, dict) and set(projection) == projection_fields,
+            "each V2 diagnostic projection must contain exactly its name, status, "
+            "output, and canonical digest",
         )
-        name = snapshot["name"]
+        name = projection["name"]
         _require(
             isinstance(name, str) and name and name not in names,
-            "V2 reference snapshot names must be unique non-empty strings",
+            "V2 diagnostic projection names must be unique non-empty strings",
         )
         names.add(name)
         _require(
-            snapshot["normative"] is False,
-            "V2 reference snapshots must be explicitly non-normative",
+            projection["normative"] is False,
+            "V2 diagnostic projections must be explicitly non-normative",
         )
-        field = f"V2 reference snapshot {name}"
-        _validate_v2_snapshot_output(snapshot["output"], field)
-        for digest_field in ("canonical_sha256", "framed_output_sha256"):
-            _require(
-                isinstance(snapshot[digest_field], str)
-                and SHA256_RE.fullmatch(snapshot[digest_field]),
-                f"{field} {digest_field} must be a lowercase SHA-256 digest",
-            )
+        field = f"V2 diagnostic projection {name}"
+        _validate_v2_snapshot_output(projection["output"], field)
+        digest_field = "canonical_sha256"
         _require(
-            snapshot["canonical_sha256"] == _rfc8785_sha256(snapshot["output"]),
-            f"{field} canonical digest must hash the exact reference value",
+            isinstance(projection[digest_field], str)
+            and SHA256_RE.fullmatch(projection[digest_field]),
+            f"{field} {digest_field} must be a lowercase SHA-256 digest",
         )
         _require(
-            snapshot["framed_output_sha256"] == framed_bytes_sha256(snapshot["output"]),
-            f"{field} framed digest must hash the exact reference value",
+            projection["canonical_sha256"] == _rfc8785_sha256(projection["output"]),
+            f"{field} canonical digest must hash the exact diagnostic projection value",
         )
 
 

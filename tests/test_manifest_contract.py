@@ -11,19 +11,21 @@ data validated by tests/manifest_validation.py.
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import subprocess
 from pathlib import Path
 
 import pytest
 from manifest_validation import (
+    APPROVED_MIGRATION_OUTCOME,
     ManifestError,
     validate_case,
     validate_migration,
     validate_v2_diagnostic_vectors,
     validate_v2_kind_vectors,
     validate_v2_migration,
-    validate_v2_reference_snapshots,
+    validate_v2_diagnostic_projections,
     validate_v2_reference_vectors,
     validate_v2_selection,
 )
@@ -33,12 +35,13 @@ MANIFESTS = TESTS / "fixtures" / "manifests"
 FOUNDATION = MANIFESTS / "direct-call-minimal.json"
 SYNTHETIC = TESTS / "synthetic"
 V2 = SYNTHETIC / "v2"
+BASE_COMMIT = "3d7b3d3d72df95ebf58757015c37035524c8738d"
 V2_CORPUS = {
     "synthetic/v2-target": SYNTHETIC / "migration" / "v2-target.json",
     "synthetic/v2-python-kind-vectors": V2 / "python-kind-vectors.json",
     "synthetic/v2-reference-ownership-vectors": V2 / "reference-ownership-vectors.json",
     "synthetic/v2-diagnostic-conformance-vectors": V2 / "diagnostic-conformance-vectors.json",
-    "synthetic/v2-reference-snapshot-vectors": V2 / "reference-snapshot-vectors.json",
+    "synthetic/v2-diagnostic-projection-vectors": V2 / "diagnostic-projection-vectors.json",
 }
 
 
@@ -57,7 +60,7 @@ def _v2_migration_inputs() -> tuple[dict, dict, dict, dict[str, bytes], dict[str
     kind_vectors = _load(SYNTHETIC / "v2" / "python-kind-vectors.json")
     reference_vectors = _load(SYNTHETIC / "v2" / "reference-ownership-vectors.json")
     diagnostic_vectors = _load(SYNTHETIC / "v2" / "diagnostic-conformance-vectors.json")
-    snapshot_vectors = _load(SYNTHETIC / "v2" / "reference-snapshot-vectors.json")
+    projection_vectors = _load(SYNTHETIC / "v2" / "diagnostic-projection-vectors.json")
     prior = {"foundation/direct-call-minimal": prior_case}
     changed = {
         "foundation/direct-call-minimal": copy.deepcopy(prior_case),
@@ -65,7 +68,7 @@ def _v2_migration_inputs() -> tuple[dict, dict, dict, dict[str, bytes], dict[str
         "synthetic/v2-python-kind-vectors": kind_vectors,
         "synthetic/v2-reference-ownership-vectors": reference_vectors,
         "synthetic/v2-diagnostic-conformance-vectors": diagnostic_vectors,
-        "synthetic/v2-reference-snapshot-vectors": snapshot_vectors,
+        "synthetic/v2-diagnostic-projection-vectors": projection_vectors,
     }
     prior_bytes = {"foundation/direct-call-minimal": _json_bytes(prior_case)}
     changed_bytes = {
@@ -74,7 +77,7 @@ def _v2_migration_inputs() -> tuple[dict, dict, dict, dict[str, bytes], dict[str
         "synthetic/v2-python-kind-vectors": _json_bytes(kind_vectors),
         "synthetic/v2-reference-ownership-vectors": _json_bytes(reference_vectors),
         "synthetic/v2-diagnostic-conformance-vectors": _json_bytes(diagnostic_vectors),
-        "synthetic/v2-reference-snapshot-vectors": _json_bytes(snapshot_vectors),
+        "synthetic/v2-diagnostic-projection-vectors": _json_bytes(projection_vectors),
     }
     draft = _load(SYNTHETIC / "migration" / "migration-v2-good.json")
     return draft, prior, changed, prior_bytes, changed_bytes
@@ -118,8 +121,8 @@ def _published_v2_documents() -> dict[str, dict]:
     validate_v2_diagnostic_vectors(
         documents["synthetic/v2-diagnostic-conformance-vectors"]
     )
-    validate_v2_reference_snapshots(
-        documents["synthetic/v2-reference-snapshot-vectors"]
+    validate_v2_diagnostic_projections(
+        documents["synthetic/v2-diagnostic-projection-vectors"]
     )
     return documents
 
@@ -305,6 +308,51 @@ def test_ext5_prior_version_data_remains_unchanged() -> None:
         validate_migration(draft, prior, changed)
 
 
+# claim: issue-8-DATA-3/Q1/test_v2_strict_version_and_digest_validation
+# claim text: V2 document versions are strict: booleans and floats are rejected
+#   in all four V2 validators, nested result versions must match the case
+#   envelope, and deterministic digests are rederived per covers, so stale
+#   digests are rejected.
+# scenario: Scenario: Strict V2 version and digest validation
+#   Given a V2 document validator and a version field
+#   When the field is a boolean or a float
+#   Then the document is rejected
+#   And a nested result whose versions differ from the case envelope is rejected
+#   And a stale deterministic digest is rejected
+def test_v2_strict_version_and_digest_validation() -> None:
+    kind_vectors = _load(SYNTHETIC / "v2" / "python-kind-vectors.json")
+    for field in ("schema_version", "query_version"):
+        for bad in (2.0, True, False):
+            invalid = copy.deepcopy(kind_vectors)
+            invalid[field] = bad
+            with pytest.raises(ManifestError, match="explicit integers"):
+                validate_v2_kind_vectors(invalid)
+
+    for validator, path in (
+        (validate_v2_reference_vectors, SYNTHETIC / "v2" / "reference-ownership-vectors.json"),
+        (validate_v2_diagnostic_vectors, SYNTHETIC / "v2" / "diagnostic-conformance-vectors.json"),
+        (
+            validate_v2_diagnostic_projections,
+            SYNTHETIC / "v2" / "diagnostic-projection-vectors.json",
+        ),
+    ):
+        invalid = copy.deepcopy(_load(path))
+        invalid["schema_version"] = 2.0
+        with pytest.raises(ManifestError, match="explicit integers"):
+            validator(invalid)
+
+    case = _load(SYNTHETIC / "migration" / "v2-target.json")
+    validate_case(case)
+    mismatched = copy.deepcopy(case)
+    mismatched["expectation"]["result"]["schema_version"] = 1
+    with pytest.raises(ManifestError, match="match the case envelope"):
+        validate_case(mismatched)
+    stale = copy.deepcopy(case)
+    stale["expectation"]["deterministic_bytes"]["sha256"] = "0" * 64
+    with pytest.raises(ManifestError, match="rederived digest"):
+        validate_case(stale)
+
+
 # claim: issue-8-SC-1/1/test_sc1_explicit_prior_and_target_corpus_selection
 # claim text: Prior and target corpora are selected by explicit version pairs;
 # implicit, ambiguous, and wrong-pair selections are rejected.
@@ -346,6 +394,44 @@ def test_data1_v2_target_pair_is_exact() -> None:
             validate_v2_selection(draft["prior_version"], target)
 
 
+# claim: issue-8-DATA-1/Q1/test_v2_target_root_and_no_match_semantics
+# claim text: The V2 target golden is contract-derived root semantics: the
+#   queried root symbol appears exactly once at depth 0, the depth-1 expansion
+#   is bounded to the single resolved edge, and a no-match query keeps the
+#   empty graph with the query-level diagnostic (§2, §6).
+# scenario: Scenario: V2 target root and no-match semantics
+#   Given the V2 target golden for a direct caller query at depth 1
+#   When the maintainer inspects the expected result
+#   Then the queried root symbol appears exactly once at depth 0
+#   And the depth-1 expansion contains exactly the helper symbol and the single resolved edge
+#   And a no-match query yields an unresolved empty graph with a query-level diagnostic
+def test_v2_target_root_and_no_match_semantics() -> None:
+    case = _load(SYNTHETIC / "migration" / "v2-target.json")
+    result = case["expectation"]["result"]
+    roots = [s for s in result["symbols"] if s["qualified_name"] == "direct_call_minimal.caller"]
+    assert len(roots) == 1
+    root = roots[0]
+    assert root["call_sites"] == []
+    assert [s["qualified_name"] for s in result["symbols"] if s is not root] == [
+        "direct_call_minimal.helper",
+    ]
+    assert len(result["edges"]) == 1
+    edge = result["edges"][0]
+    assert edge["source_id"] == root["id"] and edge["state"] == "resolved"
+    target = next(s for s in result["symbols"] if s["id"] == edge["target_id"])
+    assert edge["call_site"] in target["call_sites"]
+    assert not any(
+        edge["call_site"] in s["call_sites"] for s in result["symbols"] if s is not target
+    )
+
+    no_match = _load(MANIFESTS / "textual-lookalike-absent.json")
+    no_match_result = no_match["expectation"]["result"]
+    assert no_match_result["status"] == "unresolved"
+    assert no_match_result["symbols"] == [] and no_match_result["edges"] == []
+    assert no_match_result["diagnostics"][0]["code"] == "no_matching_definition"
+    assert no_match_result["diagnostics"][0]["path"] is None
+
+
 # claim: issue-8-SC-9/7/test_sc9_v2_manifest_records_review_and_every_delta
 # claim text: A reviewed per-fixture manifest lists every semantic and byte
 # delta; behavior without a listed delta remains unchanged.
@@ -357,12 +443,18 @@ def test_data1_v2_target_pair_is_exact() -> None:
 #   And behavior without a listed delta remains unchanged
 def test_sc9_v2_manifest_records_review_and_every_delta() -> None:
     draft, prior, changed, prior_bytes, changed_bytes = _v2_migration_inputs()
+    assert draft["review_outcome"] == APPROVED_MIGRATION_OUTCOME
     validate_v2_migration(draft, prior, changed, prior_bytes, changed_bytes)
 
     unreviewed = copy.deepcopy(draft)
     unreviewed["review_outcome"] = ""
     with pytest.raises(ManifestError, match="review outcome"):
         validate_v2_migration(unreviewed, prior, changed, prior_bytes, changed_bytes)
+    for rejected_outcome in ("rejected (operator review)", "pending (operator review)"):
+        other = copy.deepcopy(draft)
+        other["review_outcome"] = rejected_outcome
+        with pytest.raises(ManifestError, match="single approved outcome"):
+            validate_v2_migration(other, prior, changed, prior_bytes, changed_bytes)
 
 
 # claim: issue-8-EXT-1/1.a/test_ext1_v2_prior_v1_rewrite_is_rejected
@@ -417,28 +509,28 @@ def test_ext5_v2_unlisted_semantic_or_byte_delta_is_rejected() -> None:
 
 
 # claim: issue-8-BR-1/Acceptance-1/test_br1_whole_corpus_migration_preserves_v1
-# claim text: V1 fixtures remain byte-for-byte unchanged; target versions are explicit
-#   and the migration manifest is reviewed.
+# claim text: V1 fixtures remain byte-for-byte unchanged against the published
+#   SHA-256 corpus manifest generated at the reviewed migration base; target
+#   versions are explicit and the migration manifest is reviewed.
 # scenario: Scenario: Whole-corpus migration preserves V1 and records review
 #   Given the complete V1 corpus and additive V2 target corpus
+#   And the published V1 corpus digest manifest generated at the reviewed base
 #   When the reviewed per-fixture migration manifest is validated
-#   Then every V1 fixture remains byte-for-byte unchanged
+#   Then every listed V1 file matches its published SHA-256 digest byte-for-byte
 #   And every semantic and byte delta is listed
 #   And the operator review outcome is recorded
 def test_br1_whole_corpus_migration_preserves_v1() -> None:
-    changed_v1 = _git_paths(
-        "--diff-filter=MDRT",
-        "feat/issue-1-contract",
-        "--",
-        "tests/fixtures",
-        "tests/synthetic",
-    )
-    assert not changed_v1
+    digest_document = _load(SYNTHETIC / "migration" / "v1-corpus-sha256.json")
+    assert digest_document["manifest_kind"] == "v1-corpus-sha256"
+    assert digest_document["base_commit"] == BASE_COMMIT
+    for relative_path, digest in digest_document["files"].items():
+        data = (TESTS.parent / relative_path).read_bytes()
+        assert hashlib.sha256(data).hexdigest() == digest, relative_path
 
     draft, prior, changed, prior_bytes, changed_bytes = _whole_corpus_migration_inputs()
     validate_v2_migration(draft, prior, changed, prior_bytes, changed_bytes)
     assert draft["reviewed_by"] == "operator"
-    assert draft["review_outcome"] == "approved (operator review)"
+    assert draft["review_outcome"] == APPROVED_MIGRATION_OUTCOME
     assert set(draft["goldens_changed"]) == set(V2_CORPUS)
 
     unlisted = copy.deepcopy(draft)
@@ -449,21 +541,9 @@ def test_br1_whole_corpus_migration_preserves_v1() -> None:
         validate_v2_migration(unlisted, prior, changed, prior_bytes, changed_bytes)
 
 
-# claim: issue-8-BR-2/Acceptance-2/test_br2_migration_change_set_is_atomic
-# claim text: Contract, affected fixtures/goldens, and validators land together.
-# scenario: Scenario: Migration lands contract corpus and validators together
-#   Given a reviewed migration changes published contract behavior
-#   When the change set is presented for review
-#   Then the contract, affected fixtures and goldens, and validators are included together
-def test_br2_migration_change_set_is_atomic() -> None:
-    changed = _git_paths("feat/issue-1-contract", "--")
-    required = {
-        "design/cli-json-contract.md",
-        "tests/manifest_validation.py",
-        "tests/synthetic/migration/migration-v2-good.json",
-    }
-    required.update(path.relative_to(TESTS.parent).as_posix() for path in V2_CORPUS.values())
-    assert required <= changed
+# BR-2 moved out of the portable pytest suite: it is enforced by
+# tests/migration_atomicity_ci.py and .github/workflows/migration-contract.yml
+# using the PR event's base SHA plus git merge-base, never a local branch name.
 
 
 # claim: issue-8-SC-2/2/test_sc2_v2_normative_material
@@ -477,10 +557,10 @@ def test_br2_migration_change_set_is_atomic() -> None:
 #   And no hidden graph semantics are needed
 def test_sc2_v2_normative_material() -> None:
     documents = _published_v2_documents()
-    hidden = copy.deepcopy(documents["synthetic/v2-reference-snapshot-vectors"])
+    hidden = copy.deepcopy(documents["synthetic/v2-diagnostic-projection-vectors"])
     hidden["conformance_expectations"]["hidden_semantics"] = "resolver-private"
     with pytest.raises(ManifestError, match="invalid schema"):
-        validate_v2_reference_snapshots(hidden)
+        validate_v2_diagnostic_projections(hidden)
 
 
 # claim: issue-8-GUAR/GUAR/test_guar_v2_downstream_material
@@ -502,7 +582,7 @@ def test_sc2_v2_normative_material() -> None:
 #   And normative schema, code, location, and ordering semantics hold
 #   When a downstream implementer decides contract conformance
 #   Then conformance remains valid
-#   And an exact reference snapshot may differ
+#   And an exact diagnostic projection may differ
 def test_guar_v2_downstream_material() -> None:
     _published_v2_documents()
     for path in sorted(MANIFESTS.glob("*.json")):

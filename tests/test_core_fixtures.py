@@ -328,6 +328,7 @@ def test_guar_no_match_coexists_only_with_contract_status() -> None:
 #   Given a resolved reference site incoming to a target symbol
 #   When the maintainer publishes the target corpus
 #   Then the target symbol's call sites contain that reference site
+#   And no other symbol owns the site
 # claim: issue-8-BR-3/Acceptance-3/test_sc4_resolved_incoming_reference_owns_target_call_site
 # claim text: The suite includes discriminating negative checks for prose
 #   variation, call-site ownership, unpinned kind mappings, and unlisted deltas.
@@ -335,6 +336,7 @@ def test_guar_no_match_coexists_only_with_contract_status() -> None:
 #   Given a resolved reference site incoming to a target symbol
 #   When the maintainer publishes the target corpus
 #   Then the target symbol's call sites contain that reference site
+#   And no other symbol owns the site
 def test_sc4_resolved_incoming_reference_owns_target_call_site() -> None:
     document = _load(SYNTHETIC / "v2" / "reference-ownership-vectors.json")
     validate_v2_reference_vectors(document)
@@ -352,6 +354,13 @@ def test_sc4_resolved_incoming_reference_owns_target_call_site() -> None:
     invalid_target["call_sites"] = []
     with pytest.raises(ManifestError, match="resolved incoming reference"):
         validate_v2_reference_vectors(invalid)
+
+    # Dual ownership: the same site in a second symbol's call_sites is rejected.
+    dual_owner = copy.deepcopy(document)
+    other = next(symbol for symbol in dual_owner["symbols"] if symbol["id"] != target_id)
+    other["call_sites"].append(copy.deepcopy(resolved["edge"]["call_site"]))
+    with pytest.raises(ManifestError, match="must appear only in target call_sites"):
+        validate_v2_reference_vectors(dual_owner)
 
 
 # claim: issue-8-SC-5/4/test_sc5_outgoing_references_remain_represented
