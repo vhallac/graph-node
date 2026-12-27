@@ -1,6 +1,6 @@
 {
   "algorithm": "sha256",
-  "base_commit": "3d7b3d3d72df95ebf58757015c37035524c8738d",
+  "base_commit": "820223fcc4c434968413312408bdcf1fd655b2ac",
   "files": {
     "tests/fixtures/manifests/alias-original-identity.json": "68ccfe8bb7348d7fdeca2d7ad336d78bfa13d1d7ebe68561cbd413de5b55f886",
     "tests/fixtures/manifests/alias-root-flag-exit0.json": "53d64106dd16b4ae855c05daa2b9ebf4138c48c7c73df9873d5de1fdf6b5d8c1",
@@ -14,8 +14,8 @@
     "tests/fixtures/manifests/bytes-onesuite-inline.json": "dbf7f82f0740599fdf9658f826280cc57fb4f8afa342406b41290216995d7d0c",
     "tests/fixtures/manifests/bytes-reorder-after.json": "15274c6cc34bdd10c41a0d1ae9c2ca8c8356f7a2d9c4ea82409320b34ca57d87",
     "tests/fixtures/manifests/bytes-reorder-before.json": "1657ba365dcf38dcc292f2a419f284a0247711278e89fcbcbae059eb90cf27a4",
-    "tests/fixtures/manifests/canonical-decorated-fetch.json": "ad98cb156d160ce45e69071fb240b8068b74b2eeb935d4dbb00fb4f923d3eb4c",
-    "tests/fixtures/manifests/canonical-onesuite-inline.json": "ef97c126fa100add10996c4ad2f9d3ae46c85c1fb2936b3d82520fc6f72feac3",
+    "tests/fixtures/manifests/canonical-decorated-fetch.json": "020f3e707fa0faa9b6893f3a4f62ad2224c0759a0fb6d8cc1e59aa6e3200b037",
+    "tests/fixtures/manifests/canonical-onesuite-inline.json": "f00664346698fcbb08402e9b55376b38dc1756a2fd66e47d13c372890467c23b",
     "tests/fixtures/manifests/direct-call-edge.json": "41300c63ec9f5ea77168a2df74d141069015151f43e3604390a42600bdbfcae2",
     "tests/fixtures/manifests/direct-call-minimal.json": "088b129a24662136ee2ae7d59b755ecaa68a95f25d538897918c4826c6c3f417",
     "tests/fixtures/manifests/expansion-bare-name-multi-candidate.json": "d9615020f009fee7aa5e6601af562934c8ff8f6931a26d15d73a323bc7ae8b6d",

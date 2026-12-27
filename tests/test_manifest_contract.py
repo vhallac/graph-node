@@ -35,7 +35,7 @@ MANIFESTS = TESTS / "fixtures" / "manifests"
 FOUNDATION = MANIFESTS / "direct-call-minimal.json"
 SYNTHETIC = TESTS / "synthetic"
 V2 = SYNTHETIC / "v2"
-BASE_COMMIT = "3d7b3d3d72df95ebf58757015c37035524c8738d"
+BASE_COMMIT = "820223fcc4c434968413312408bdcf1fd655b2ac"
 V2_CORPUS = {
     "synthetic/v2-target": SYNTHETIC / "migration" / "v2-target.json",
     "synthetic/v2-python-kind-vectors": V2 / "python-kind-vectors.json",
