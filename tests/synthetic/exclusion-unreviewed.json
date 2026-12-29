@@ -1,0 +1,15 @@
+{
+  "case_id": "synthetic/exclusion-unreviewed",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/direct_call_minimal.py",
+  "arguments": {"root": "tests/fixtures/sources", "symbol": "caller", "depth": 2},
+  "expectation": {
+    "kind": "explicit-exclusion",
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  }
+}

@@ -1,0 +1,251 @@
+{
+  "case_id": "expansion/diamond-shallowest-dedup",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/diamond_dedup.py",
+  "arguments": {
+    "root": "tests/fixtures/sources",
+    "symbol": "root",
+    "depth": 2
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources",
+        "symbol": "root",
+        "depth": 2
+      },
+      "status": "ok",
+      "symbols": [
+        {
+          "id": "91a617d7782958dceda1cef4b7a36073958d619e67f74e835b98b8394f74e181",
+          "qualified_name": "diamond_dedup.leaf",
+          "kind": "function",
+          "language": "python",
+          "path": "diamond_dedup.py",
+          "start": {
+            "row": 0,
+            "col": 0,
+            "offset": 0
+          },
+          "end": {
+            "row": 1,
+            "col": 12,
+            "offset": 24
+          },
+          "signature": "def leaf():",
+          "body_hash": "486d9affb60dbb0063b03d8e23a6ccf6364ce203dc3a9f56f20e750eb41ecade",
+          "call_sites": []
+        },
+        {
+          "id": "97765b0354ddc108f6f44d23390d8060b0533efde4f118735a1336752cbe50ff",
+          "qualified_name": "diamond_dedup.mid_left",
+          "kind": "function",
+          "language": "python",
+          "path": "diamond_dedup.py",
+          "start": {
+            "row": 4,
+            "col": 0,
+            "offset": 27
+          },
+          "end": {
+            "row": 5,
+            "col": 17,
+            "offset": 60
+          },
+          "signature": "def mid_left():",
+          "body_hash": "4b4925071d2dcebd5756ceb6b86a10e7c100e3b50a30ab2cbb925c1a391f4378",
+          "call_sites": [
+            {
+              "path": "diamond_dedup.py",
+              "start": {
+                "row": 5,
+                "col": 11,
+                "offset": 54
+              },
+              "end": {
+                "row": 5,
+                "col": 17,
+                "offset": 60
+              }
+            }
+          ]
+        },
+        {
+          "id": "ea450764bd366be1853c4efa413d40061c1c5b9beaf8ed7ab63671b7c7e0f51c",
+          "qualified_name": "diamond_dedup.mid_right",
+          "kind": "function",
+          "language": "python",
+          "path": "diamond_dedup.py",
+          "start": {
+            "row": 8,
+            "col": 0,
+            "offset": 63
+          },
+          "end": {
+            "row": 9,
+            "col": 17,
+            "offset": 97
+          },
+          "signature": "def mid_right():",
+          "body_hash": "4b4925071d2dcebd5756ceb6b86a10e7c100e3b50a30ab2cbb925c1a391f4378",
+          "call_sites": [
+            {
+              "path": "diamond_dedup.py",
+              "start": {
+                "row": 9,
+                "col": 11,
+                "offset": 91
+              },
+              "end": {
+                "row": 9,
+                "col": 17,
+                "offset": 97
+              }
+            }
+          ]
+        },
+        {
+          "id": "4bf77c2e4764721fae2771c01a5efd18a3d3b2254573f04f1081fb22ef242bde",
+          "qualified_name": "diamond_dedup.root",
+          "kind": "function",
+          "language": "python",
+          "path": "diamond_dedup.py",
+          "start": {
+            "row": 12,
+            "col": 0,
+            "offset": 100
+          },
+          "end": {
+            "row": 13,
+            "col": 34,
+            "offset": 146
+          },
+          "signature": "def root():",
+          "body_hash": "840d69a11aed3ea7443ecc1bd679e762642b8a277ea2e16e8c2de08ca4e8548a",
+          "call_sites": [
+            {
+              "path": "diamond_dedup.py",
+              "start": {
+                "row": 13,
+                "col": 11,
+                "offset": 123
+              },
+              "end": {
+                "row": 13,
+                "col": 21,
+                "offset": 133
+              }
+            },
+            {
+              "path": "diamond_dedup.py",
+              "start": {
+                "row": 13,
+                "col": 23,
+                "offset": 135
+              },
+              "end": {
+                "row": 13,
+                "col": 34,
+                "offset": 146
+              }
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "source_id": "4bf77c2e4764721fae2771c01a5efd18a3d3b2254573f04f1081fb22ef242bde",
+          "state": "resolved",
+          "target_id": "97765b0354ddc108f6f44d23390d8060b0533efde4f118735a1336752cbe50ff",
+          "call_site": {
+            "path": "diamond_dedup.py",
+            "start": {
+              "row": 13,
+              "col": 11,
+              "offset": 123
+            },
+            "end": {
+              "row": 13,
+              "col": 21,
+              "offset": 133
+            }
+          }
+        },
+        {
+          "source_id": "4bf77c2e4764721fae2771c01a5efd18a3d3b2254573f04f1081fb22ef242bde",
+          "state": "resolved",
+          "target_id": "ea450764bd366be1853c4efa413d40061c1c5b9beaf8ed7ab63671b7c7e0f51c",
+          "call_site": {
+            "path": "diamond_dedup.py",
+            "start": {
+              "row": 13,
+              "col": 23,
+              "offset": 135
+            },
+            "end": {
+              "row": 13,
+              "col": 34,
+              "offset": 146
+            }
+          }
+        },
+        {
+          "source_id": "97765b0354ddc108f6f44d23390d8060b0533efde4f118735a1336752cbe50ff",
+          "state": "resolved",
+          "target_id": "91a617d7782958dceda1cef4b7a36073958d619e67f74e835b98b8394f74e181",
+          "call_site": {
+            "path": "diamond_dedup.py",
+            "start": {
+              "row": 5,
+              "col": 11,
+              "offset": 54
+            },
+            "end": {
+              "row": 5,
+              "col": 17,
+              "offset": 60
+            }
+          }
+        },
+        {
+          "source_id": "ea450764bd366be1853c4efa413d40061c1c5b9beaf8ed7ab63671b7c7e0f51c",
+          "state": "resolved",
+          "target_id": "91a617d7782958dceda1cef4b7a36073958d619e67f74e835b98b8394f74e181",
+          "call_site": {
+            "path": "diamond_dedup.py",
+            "start": {
+              "row": 9,
+              "col": 11,
+              "offset": 91
+            },
+            "end": {
+              "row": 9,
+              "col": 17,
+              "offset": 97
+            }
+          }
+        }
+      ],
+      "diagnostics": []
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [],
+    "negative_assertions": [
+      "leaf appears exactly once at its shallowest depth 2 despite two incoming paths (§2)",
+      "both mid_left->leaf and mid_right->leaf edges are retained (§2, §10)",
+      "no winner is selected and no candidate is dropped (§2)",
+      "no truncation or limit metadata appears (§3)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "962903dd256e739567ea3ced14a1acd5b49b07ccb83b8935a49fac158cd25d1e"
+    }
+  }
+}

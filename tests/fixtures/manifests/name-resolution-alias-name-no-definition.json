@@ -1,0 +1,50 @@
+{
+  "case_id": "name-resolution/alias-name-no-definition",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/alias_importer.py",
+  "arguments": {
+    "root": "tests/fixtures/sources",
+    "symbol": "alias_importer.alias",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources",
+        "symbol": "alias_importer.alias",
+        "depth": 1
+      },
+      "status": "unresolved",
+      "symbols": [],
+      "edges": [],
+      "diagnostics": [
+        {
+          "code": "no_matching_definition",
+          "message": "no definition matches query symbol 'alias_importer.alias'",
+          "path": null,
+          "start": null,
+          "end": null
+        }
+      ]
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [],
+    "negative_assertions": [
+      "querying the alias name matches no definition because no alias symbol is ever created (§7.2, BVR-12)",
+      "symbols and edges are exactly empty and the no_matching_definition diagnostic is query-level with null location (§6, §11)",
+      "exit is 0 because no higher-precedence uncertainty is present (§6)",
+      "status is unresolved, not ok, because a problem diagnostic is present (§5)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "45ae116eaf1c3135a3848f4e210c6c0504bbfac976ae4b5bc6c15c4c95189d18"
+    }
+  }
+}

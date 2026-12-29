@@ -1,0 +1,58 @@
+{
+  "case_id": "core/textual-lookalike-absent",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/textual_lookalike.py",
+  "arguments": {
+    "root": "tests/fixtures/sources",
+    "symbol": "ghost",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources",
+        "symbol": "ghost",
+        "depth": 1
+      },
+      "status": "unresolved",
+      "symbols": [],
+      "edges": [],
+      "diagnostics": [
+        {
+          "code": "no_matching_definition",
+          "message": "no definition matches query symbol 'ghost'",
+          "path": null,
+          "start": null,
+          "end": null
+        }
+      ]
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [
+      {
+        "code": "no_matching_definition",
+        "message": "no definition matches query symbol 'ghost'",
+        "path": null,
+        "start": null,
+        "end": null
+      }
+    ],
+    "negative_assertions": [
+      "symbols and edges are empty while the status is unresolved (§6)",
+      "the no_matching_definition diagnostic carries null path/start/end (§11.1 query-level location form)",
+      "no usage or operational error appears in result diagnostics (§11.1)",
+      "exit is 0, never 2 or 1: a no-match result is a reliable result document (§6)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "676d5480b0dc50d6db2137a3a8e2152673d93d08b27e4af885ab5bf4cec4e2fc"
+    }
+  }
+}

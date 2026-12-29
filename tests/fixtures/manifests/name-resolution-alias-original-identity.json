@@ -1,0 +1,168 @@
+{
+  "case_id": "name-resolution/alias-keeps-original-identity",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/alias_importer.py",
+  "arguments": {
+    "root": "tests/fixtures/sources",
+    "symbol": "alias_defs.original",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources",
+        "symbol": "alias_defs.original",
+        "depth": 1
+      },
+      "status": "ok",
+      "symbols": [
+        {
+          "id": "9cb9296d1eaecf67a3a21546024a95f3797e78f9ee457c4dbf3c7c4cbd8033a6",
+          "qualified_name": "alias_defs.original",
+          "kind": "function",
+          "language": "python",
+          "path": "alias_defs.py",
+          "start": {
+            "row": 0,
+            "col": 0,
+            "offset": 0
+          },
+          "end": {
+            "row": 1,
+            "col": 13,
+            "offset": 29
+          },
+          "signature": "def original():",
+          "body_hash": "e115c9b995f74018636bff111f65edb17dc88607987af947e055b0736097ff6e",
+          "call_sites": [
+            {
+              "path": "alias_importer.py",
+              "start": {
+                "row": 6,
+                "col": 11,
+                "offset": 90
+              },
+              "end": {
+                "row": 6,
+                "col": 18,
+                "offset": 97
+              }
+            },
+            {
+              "path": "alias_importer.py",
+              "start": {
+                "row": 10,
+                "col": 11,
+                "offset": 128
+              },
+              "end": {
+                "row": 10,
+                "col": 32,
+                "offset": 149
+              }
+            }
+          ]
+        },
+        {
+          "id": "1bc5fe0844273170221acd72e5bf986e187b45f54ae06a98130151d09255fa89",
+          "qualified_name": "alias_importer.use_alias",
+          "kind": "function",
+          "language": "python",
+          "path": "alias_importer.py",
+          "start": {
+            "row": 5,
+            "col": 0,
+            "offset": 62
+          },
+          "end": {
+            "row": 6,
+            "col": 18,
+            "offset": 97
+          },
+          "signature": "def use_alias():",
+          "body_hash": "a67669b90642a695584b3ea2567f3099b92bafb3a08a082be19310bb57782720",
+          "call_sites": []
+        },
+        {
+          "id": "d16bb800a0c11e6de48c434022d2d074a149f4943c1d6bb2e35dda9cc5015041",
+          "qualified_name": "alias_importer.use_plain",
+          "kind": "function",
+          "language": "python",
+          "path": "alias_importer.py",
+          "start": {
+            "row": 9,
+            "col": 0,
+            "offset": 100
+          },
+          "end": {
+            "row": 10,
+            "col": 32,
+            "offset": 149
+          },
+          "signature": "def use_plain():",
+          "body_hash": "ab87edabfb373e77579758da5296415c205d32e30e5eb68c9b7f349291a3373a",
+          "call_sites": []
+        }
+      ],
+      "edges": [
+        {
+          "source_id": "1bc5fe0844273170221acd72e5bf986e187b45f54ae06a98130151d09255fa89",
+          "state": "resolved",
+          "target_id": "9cb9296d1eaecf67a3a21546024a95f3797e78f9ee457c4dbf3c7c4cbd8033a6",
+          "call_site": {
+            "path": "alias_importer.py",
+            "start": {
+              "row": 6,
+              "col": 11,
+              "offset": 90
+            },
+            "end": {
+              "row": 6,
+              "col": 18,
+              "offset": 97
+            }
+          }
+        },
+        {
+          "source_id": "d16bb800a0c11e6de48c434022d2d074a149f4943c1d6bb2e35dda9cc5015041",
+          "state": "resolved",
+          "target_id": "9cb9296d1eaecf67a3a21546024a95f3797e78f9ee457c4dbf3c7c4cbd8033a6",
+          "call_site": {
+            "path": "alias_importer.py",
+            "start": {
+              "row": 10,
+              "col": 11,
+              "offset": 128
+            },
+            "end": {
+              "row": 10,
+              "col": 32,
+              "offset": 149
+            }
+          }
+        }
+      ],
+      "diagnostics": []
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [],
+    "negative_assertions": [
+      "the alias() call resolves to alias_defs.original's snapshot-scoped ID, not to any alias-derived identity (§7.2)",
+      "no alias symbol or symbol ID is created for the alias name (§7.2, BVR-12)",
+      "no symbol named alias_importer.alias exists in the result (BVR-12)",
+      "the plain qualified call alias_defs.original() resolves to the same original identity (§7.2)",
+      "status is ok with an empty diagnostics array (§5)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "7f1247af77cc08bafc8aa06e6cb63a74e2d1593f28fe80f0cbe3c48cc5f25885"
+    }
+  }
+}

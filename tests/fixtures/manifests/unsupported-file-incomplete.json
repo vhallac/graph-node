@@ -1,0 +1,80 @@
+{
+  "case_id": "diagnostic/unsupported-file-incomplete",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/diag_plain.py",
+  "arguments": {
+    "root": "tests/fixtures/sources",
+    "symbol": "target",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources",
+        "symbol": "target",
+        "depth": 1
+      },
+      "status": "incomplete",
+      "symbols": [
+        {
+          "id": "df38e7d8c3d57d6649e00446c61451a635069ac0341f2417f58c04c238f0ea0b",
+          "qualified_name": "diag_plain.target",
+          "kind": "function",
+          "language": "python",
+          "path": "diag_plain.py",
+          "start": {
+            "row": 0,
+            "col": 0,
+            "offset": 0
+          },
+          "end": {
+            "row": 1,
+            "col": 12,
+            "offset": 26
+          },
+          "signature": "def target():",
+          "body_hash": "486d9affb60dbb0063b03d8e23a6ccf6364ce203dc3a9f56f20e750eb41ecade",
+          "call_sites": []
+        }
+      ],
+      "edges": [],
+      "diagnostics": [
+        {
+          "code": "unsupported_file",
+          "message": "unsupported file: notes.txt",
+          "path": "notes.txt",
+          "start": null,
+          "end": null
+        }
+      ]
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [
+      {
+        "code": "unsupported_file",
+        "message": "unsupported file: notes.txt",
+        "path": "notes.txt",
+        "start": null,
+        "end": null
+      }
+    ],
+    "negative_assertions": [
+      "status is incomplete, never ok: the unsupported sibling file is a per-file gap (§5, §6)",
+      "the unsupported_file diagnostic carries the repository-relative path with null start/end (§11.1)",
+      "the queried symbol is still emitted with its resolved record: a per-file gap does not discard the reliable part (§6)",
+      "exit is 0: a result can still be produced (§6, BVR-20)",
+      "no usage/operational error document appears in the result diagnostics (BVR-18)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "18b77adada8c0e7b22ff226141b8b5492c8929c7a031a7e85eaba4ca956b99a7"
+    }
+  }
+}

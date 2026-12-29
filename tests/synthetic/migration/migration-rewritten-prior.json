@@ -1,0 +1,9 @@
+{
+  "change_id": "synthetic/rewritten-prior",
+  "from_version": 1,
+  "to_version": 2,
+  "contract_changed": true,
+  "goldens_changed": ["foundation/direct-call-minimal"],
+  "reviewed_by": "product-owner (test-only synthetic review)",
+  "deltas": ["foundation/direct-call-minimal: synthetic delta"]
+}

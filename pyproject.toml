@@ -10,7 +10,10 @@ readme = "README.md"
 requires-python = ">=3.12"
 license = "GPL-3.0-only"
 license-files = ["LICENSE"]
-dependencies = []
+dependencies = [
+    "tree-sitter==0.27.0",
+    "tree-sitter-python==0.25.0",
+]
 
 [project.optional-dependencies]
 dev = [
@@ -25,6 +28,7 @@ addopts = "--strict-config --strict-markers"
 [tool.ruff]
 target-version = "py312"
 line-length = 100
+extend-exclude = ["tests/fixtures/sources"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]

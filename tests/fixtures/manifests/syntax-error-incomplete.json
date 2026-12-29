@@ -1,0 +1,96 @@
+{
+  "case_id": "diagnostic/syntax-error-incomplete",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/syntax_broken.py",
+  "arguments": {
+    "root": "tests/fixtures/sources",
+    "symbol": "usable",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources",
+        "symbol": "usable",
+        "depth": 1
+      },
+      "status": "incomplete",
+      "symbols": [
+        {
+          "id": "d5ec7cd95081fadd746e480fba534f834c9728bb177c9d8218b43ee25bb9a154",
+          "qualified_name": "syntax_broken.usable",
+          "kind": "function",
+          "language": "python",
+          "path": "syntax_broken.py",
+          "start": {
+            "row": 2,
+            "col": 0,
+            "offset": 9
+          },
+          "end": {
+            "row": 3,
+            "col": 12,
+            "offset": 35
+          },
+          "signature": "def usable():",
+          "body_hash": "486d9affb60dbb0063b03d8e23a6ccf6364ce203dc3a9f56f20e750eb41ecade",
+          "call_sites": []
+        }
+      ],
+      "edges": [],
+      "diagnostics": [
+        {
+          "code": "syntax_error",
+          "message": "syntax error in syntax_broken.py",
+          "path": "syntax_broken.py",
+          "start": {
+            "row": 0,
+            "col": 4,
+            "offset": 4
+          },
+          "end": {
+            "row": 0,
+            "col": 5,
+            "offset": 5
+          }
+        }
+      ]
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [
+      {
+        "code": "syntax_error",
+        "message": "syntax error in syntax_broken.py",
+        "path": "syntax_broken.py",
+        "start": {
+          "row": 0,
+          "col": 4,
+          "offset": 4
+        },
+        "end": {
+          "row": 0,
+          "col": 5,
+          "offset": 5
+        }
+      }
+    ],
+    "negative_assertions": [
+      "status is incomplete: the syntax-affected file is the highest-precedence uncertainty present (§5)",
+      "the syntax_error diagnostic carries path and the pinned-grammar ERROR node source span (§11.1, BVR-13)",
+      "the def keyword symbol in the same file is still emitted: recovery does not discard the whole file (§6)",
+      "exit is 0 with no stderr (§6)",
+      "no syntax diagnostic is duplicated on any other channel (BVR-8)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "53dcab860f396429d093517c7db74b093f0297a528160a790129159d23f48780"
+    }
+  }
+}

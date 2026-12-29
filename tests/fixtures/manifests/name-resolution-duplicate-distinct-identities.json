@@ -1,0 +1,167 @@
+{
+  "case_id": "name-resolution/duplicate-distinct-identities",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/duplicate_defs.py",
+  "arguments": {
+    "root": "tests/fixtures/sources",
+    "symbol": "duplicate_defs.duplicate",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources",
+        "symbol": "duplicate_defs.duplicate",
+        "depth": 1
+      },
+      "status": "ambiguous",
+      "symbols": [
+        {
+          "id": "f3b9c1508d273ce1400606be8edd7c995ca87f8a18b1b5bf3552f1ee6e797d09",
+          "qualified_name": "duplicate_defs.duplicate",
+          "kind": "function",
+          "language": "python",
+          "path": "duplicate_defs.py",
+          "start": {
+            "row": 0,
+            "col": 0,
+            "offset": 0
+          },
+          "end": {
+            "row": 1,
+            "col": 12,
+            "offset": 29
+          },
+          "signature": "def duplicate():",
+          "body_hash": "486d9affb60dbb0063b03d8e23a6ccf6364ce203dc3a9f56f20e750eb41ecade",
+          "call_sites": [
+            {
+              "path": "duplicate_defs.py",
+              "start": {
+                "row": 9,
+                "col": 11,
+                "offset": 89
+              },
+              "end": {
+                "row": 9,
+                "col": 22,
+                "offset": 100
+              }
+            }
+          ]
+        },
+        {
+          "id": "a1ca0b89c007544ee5036640930125bdbc9b0b13efdadcdafe9f295c1119a24d",
+          "qualified_name": "duplicate_defs.duplicate",
+          "kind": "function",
+          "language": "python",
+          "path": "duplicate_defs.py",
+          "start": {
+            "row": 4,
+            "col": 0,
+            "offset": 32
+          },
+          "end": {
+            "row": 5,
+            "col": 12,
+            "offset": 61
+          },
+          "signature": "def duplicate():",
+          "body_hash": "8373f7e086bb27784827ef8f2f4ae118e05d58b67f513f82c2316dc57b0d896c",
+          "call_sites": [
+            {
+              "path": "duplicate_defs.py",
+              "start": {
+                "row": 9,
+                "col": 11,
+                "offset": 89
+              },
+              "end": {
+                "row": 9,
+                "col": 22,
+                "offset": 100
+              }
+            }
+          ]
+        },
+        {
+          "id": "0e401f372c90643f0b4b1102699950282648ff539c19675bd6523b222f90e7a9",
+          "qualified_name": "duplicate_defs.caller",
+          "kind": "function",
+          "language": "python",
+          "path": "duplicate_defs.py",
+          "start": {
+            "row": 8,
+            "col": 0,
+            "offset": 64
+          },
+          "end": {
+            "row": 9,
+            "col": 22,
+            "offset": 100
+          },
+          "signature": "def caller():",
+          "body_hash": "1c1a4fd1cc0126f504910a137d9499598de0903c32b5e4dbc06487033860c28a",
+          "call_sites": []
+        }
+      ],
+      "edges": [
+        {
+          "source_id": "0e401f372c90643f0b4b1102699950282648ff539c19675bd6523b222f90e7a9",
+          "state": "ambiguous",
+          "target_id": null,
+          "call_site": {
+            "path": "duplicate_defs.py",
+            "start": {
+              "row": 9,
+              "col": 11,
+              "offset": 89
+            },
+            "end": {
+              "row": 9,
+              "col": 22,
+              "offset": 100
+            }
+          }
+        }
+      ],
+      "diagnostics": [
+        {
+          "code": "ambiguous_reference",
+          "message": "reference 'duplicate' at this call site matches multiple definitions; expansion proceeds from each candidate without selecting a winner",
+          "path": "duplicate_defs.py",
+          "start": {
+            "row": 9,
+            "col": 11,
+            "offset": 89
+          },
+          "end": {
+            "row": 9,
+            "col": 22,
+            "offset": 100
+          }
+        }
+      ]
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [],
+    "negative_assertions": [
+      "both duplicate definitions are returned with distinct snapshot-scoped IDs derived from their start positions (BVR-10)",
+      "the two duplicates never collapse into one symbol or one ID (BVR-10)",
+      "the single reference emits one ambiguous edge with target_id null; no speculative winner or guessed textual target_id appears (§10, EXT-2)",
+      "the ambiguity carries a diagnostic with the call-site source span, not a null location (§11)",
+      "status is ambiguous, not ok, because a problem diagnostic is present (§5)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "5e5e5533c52ea4752fa5b8a6a69e64a9eab1c8de14d50726ef7210de4655bc5d"
+    }
+  }
+}

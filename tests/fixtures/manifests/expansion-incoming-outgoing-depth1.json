@@ -1,0 +1,168 @@
+{
+  "case_id": "expansion/depth1-bidirectional",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/expansion_directions.py",
+  "arguments": {
+    "root": "tests/fixtures/sources",
+    "symbol": "hub",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources",
+        "symbol": "hub",
+        "depth": 1
+      },
+      "status": "ok",
+      "symbols": [
+        {
+          "id": "0a3dafc0921b7e21f72fe85c61f5d195b10bbd6cca702c02ffa4ac81f098591c",
+          "qualified_name": "expansion_directions.caller",
+          "kind": "function",
+          "language": "python",
+          "path": "expansion_directions.py",
+          "start": {
+            "row": 0,
+            "col": 0,
+            "offset": 0
+          },
+          "end": {
+            "row": 1,
+            "col": 16,
+            "offset": 30
+          },
+          "signature": "def caller():",
+          "body_hash": "095e9b8102a78241aed226de14957de6386cb91797e6d413b1ab573021c04d06",
+          "call_sites": [
+            {
+              "path": "expansion_directions.py",
+              "start": {
+                "row": 1,
+                "col": 11,
+                "offset": 25
+              },
+              "end": {
+                "row": 1,
+                "col": 16,
+                "offset": 30
+              }
+            }
+          ]
+        },
+        {
+          "id": "c3db132cbad7138fb24a599bc84147bda2f312c3446074abac178ca96b60a6fd",
+          "qualified_name": "expansion_directions.hub",
+          "kind": "function",
+          "language": "python",
+          "path": "expansion_directions.py",
+          "start": {
+            "row": 4,
+            "col": 0,
+            "offset": 33
+          },
+          "end": {
+            "row": 5,
+            "col": 19,
+            "offset": 63
+          },
+          "signature": "def hub():",
+          "body_hash": "6b0fda6dd8125db55de03d6a2a6d6148ad2b9f05a2826aa6a3ad5993247c209e",
+          "call_sites": [
+            {
+              "path": "expansion_directions.py",
+              "start": {
+                "row": 5,
+                "col": 11,
+                "offset": 55
+              },
+              "end": {
+                "row": 5,
+                "col": 19,
+                "offset": 63
+              }
+            }
+          ]
+        },
+        {
+          "id": "6cc7b73e0f0bdd5aba1af3b1b710df7b81076216495eed9150f4af8e130d069a",
+          "qualified_name": "expansion_directions.callee",
+          "kind": "function",
+          "language": "python",
+          "path": "expansion_directions.py",
+          "start": {
+            "row": 8,
+            "col": 0,
+            "offset": 66
+          },
+          "end": {
+            "row": 9,
+            "col": 12,
+            "offset": 92
+          },
+          "signature": "def callee():",
+          "body_hash": "486d9affb60dbb0063b03d8e23a6ccf6364ce203dc3a9f56f20e750eb41ecade",
+          "call_sites": []
+        }
+      ],
+      "edges": [
+        {
+          "source_id": "0a3dafc0921b7e21f72fe85c61f5d195b10bbd6cca702c02ffa4ac81f098591c",
+          "state": "resolved",
+          "target_id": "c3db132cbad7138fb24a599bc84147bda2f312c3446074abac178ca96b60a6fd",
+          "call_site": {
+            "path": "expansion_directions.py",
+            "start": {
+              "row": 1,
+              "col": 11,
+              "offset": 25
+            },
+            "end": {
+              "row": 1,
+              "col": 16,
+              "offset": 30
+            }
+          }
+        },
+        {
+          "source_id": "c3db132cbad7138fb24a599bc84147bda2f312c3446074abac178ca96b60a6fd",
+          "state": "resolved",
+          "target_id": "6cc7b73e0f0bdd5aba1af3b1b710df7b81076216495eed9150f4af8e130d069a",
+          "call_site": {
+            "path": "expansion_directions.py",
+            "start": {
+              "row": 5,
+              "col": 11,
+              "offset": 55
+            },
+            "end": {
+              "row": 5,
+              "col": 19,
+              "offset": 63
+            }
+          }
+        }
+      ],
+      "diagnostics": []
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [],
+    "negative_assertions": [
+      "depth 1 pulls in the outgoing callee and the incoming caller exactly once each (§2)",
+      "the incoming caller edge and the outgoing callee edge are both retained (BVR-2)",
+      "each neighbor appears once at its shallowest depth (§2)",
+      "no depth-2 expansion occurs under the default depth 1 (§2)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "50448903def5cf036887092eb11e68b53f745699f57cf4bb6ea3b082ba8e89ab"
+    }
+  }
+}

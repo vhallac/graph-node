@@ -1,0 +1,62 @@
+{
+  "case_id": "bytes/commented-tail-comment",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/bytes/commented.py",
+  "arguments": {
+    "root": "tests/fixtures/sources/bytes",
+    "symbol": "bytes.commented.tail_comment",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources/bytes",
+        "symbol": "bytes.commented.tail_comment",
+        "depth": 1
+      },
+      "status": "ok",
+      "symbols": [
+        {
+          "id": "95441ed732dd8866ac3e69da5c915e2b9497986a5ca4e9ab1671ebc83de35daf",
+          "qualified_name": "bytes.commented.tail_comment",
+          "kind": "function",
+          "language": "python",
+          "path": "commented.py",
+          "start": {
+            "row": 3,
+            "col": 0,
+            "offset": 25
+          },
+          "end": {
+            "row": 4,
+            "col": 12,
+            "offset": 58
+          },
+          "signature": "def tail_comment(x):",
+          "body_hash": "30239a616d8ce21fc28cb2ac9538f2160d4d5902d0dfcd3a8352bc3300fa4dfc",
+          "call_sites": []
+        }
+      ],
+      "edges": [],
+      "diagnostics": []
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [],
+    "negative_assertions": [
+      "the trailing module-level comment after the definition is excluded from both the definition span end and body_hash (§8.2, §8.4)",
+      "the leading module-level comment before the definition is outside the definition span (§8.2)",
+      "no comment, blank-line, or header byte leaks into the body slice (§8.4)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "0509c116470ef9feffd6d953a3adbd0498992e253161f25865f7755ead7737ba"
+    }
+  }
+}

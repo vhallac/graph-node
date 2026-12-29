@@ -1,0 +1,63 @@
+{
+  "case_id": "naming/local-function-locals",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/naming/pkg/mod.py",
+  "arguments": {
+    "root": "tests/fixtures/sources/naming",
+    "symbol": "pkg.mod.outer.<locals>.inner",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources/naming",
+        "symbol": "pkg.mod.outer.<locals>.inner",
+        "depth": 1
+      },
+      "status": "ok",
+      "symbols": [
+        {
+          "id": "eb3aa2046035d8902e2f89a6869076b983465efd3d7ce69139227bd56d12297f",
+          "qualified_name": "pkg.mod.outer.<locals>.inner",
+          "kind": "function",
+          "language": "python",
+          "path": "pkg/mod.py",
+          "start": {
+            "row": 10,
+            "col": 4,
+            "offset": 93
+          },
+          "end": {
+            "row": 11,
+            "col": 16,
+            "offset": 122
+          },
+          "signature": "def inner():",
+          "body_hash": "486d9affb60dbb0063b03d8e23a6ccf6364ce203dc3a9f56f20e750eb41ecade",
+          "call_sites": []
+        }
+      ],
+      "edges": [],
+      "diagnostics": []
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [],
+    "negative_assertions": [
+      "the qualified name is exactly pkg.mod.outer.<locals>.inner: local functions use the literal <locals> segment (\u00a77.2)",
+      "the record kind is function, not method: inner is local to outer, not to a class (BVR-12)",
+      "the identity start is the inner def keyword at row 10 col 4 (\u00a78.2)",
+      "no flattened pkg.mod.outer.inner name is produced (BVR-12)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "8a3160e1cea1ff509234b4728c09aa1bb258fc8ccf64aebd1afd1d2e940fee73"
+    }
+  }
+}

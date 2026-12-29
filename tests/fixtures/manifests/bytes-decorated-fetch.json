@@ -1,0 +1,62 @@
+{
+  "case_id": "bytes/decorated-fetch",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/bytes/decorated.py",
+  "arguments": {
+    "root": "tests/fixtures/sources/bytes",
+    "symbol": "bytes.decorated.fetch",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources/bytes",
+        "symbol": "bytes.decorated.fetch",
+        "depth": 1
+      },
+      "status": "ok",
+      "symbols": [
+        {
+          "id": "bb9543de2ef7f54ab451b512afd66c9fe647053ee5431d3f57f47b2272b0a223",
+          "qualified_name": "bytes.decorated.fetch",
+          "kind": "function",
+          "language": "python",
+          "path": "decorated.py",
+          "start": {
+            "row": 24,
+            "col": 0,
+            "offset": 214
+          },
+          "end": {
+            "row": 26,
+            "col": 15,
+            "offset": 266
+          },
+          "signature": "async def fetch(url):",
+          "body_hash": "d614cc94abf5e33a1ece178eb55a3c003701de8f4cab9013659894f83cc850fa",
+          "call_sites": []
+        }
+      ],
+      "edges": [],
+      "diagnostics": []
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [],
+    "negative_assertions": [
+      "the signature starts at the async keyword and runs through the colon: async def fetch(url): (§8.3)",
+      "no identity component is body-derived: editing the body changes no field of the identity array (§7.4)",
+      "the definition start is the bare async def keyword at row 24 col 0 because no decorator is present (§8.2)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "253f27d76c584a31cdbda2973ea513bfb8c48becd86510357073a34774b8158a"
+    }
+  }
+}

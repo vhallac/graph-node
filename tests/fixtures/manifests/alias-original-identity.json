@@ -1,0 +1,116 @@
+{
+  "case_id": "naming/alias-original-identity",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/naming/alias_user.py",
+  "arguments": {
+    "root": "tests/fixtures/sources/naming",
+    "symbol": "pkg.mod.original",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources/naming",
+        "symbol": "pkg.mod.original",
+        "depth": 1
+      },
+      "status": "ok",
+      "symbols": [
+        {
+          "id": "85dcd111d51baf03851b942b437102f2e444295af25523e6113f9d0acf6b2613",
+          "qualified_name": "alias_user.use",
+          "kind": "function",
+          "language": "python",
+          "path": "alias_user.py",
+          "start": {
+            "row": 3,
+            "col": 0,
+            "offset": 40
+          },
+          "end": {
+            "row": 4,
+            "col": 18,
+            "offset": 69
+          },
+          "signature": "def use():",
+          "body_hash": "a67669b90642a695584b3ea2567f3099b92bafb3a08a082be19310bb57782720",
+          "call_sites": [
+            {
+              "path": "alias_user.py",
+              "start": {
+                "row": 4,
+                "col": 11,
+                "offset": 62
+              },
+              "end": {
+                "row": 4,
+                "col": 18,
+                "offset": 69
+              }
+            }
+          ]
+        },
+        {
+          "id": "f2851c183478e9779591a51b0536d0b71a0bfb2de29ebcdabe656fdf6fbed616",
+          "qualified_name": "pkg.mod.original",
+          "kind": "function",
+          "language": "python",
+          "path": "pkg/mod.py",
+          "start": {
+            "row": 5,
+            "col": 0,
+            "offset": 45
+          },
+          "end": {
+            "row": 6,
+            "col": 12,
+            "offset": 73
+          },
+          "signature": "def original():",
+          "body_hash": "486d9affb60dbb0063b03d8e23a6ccf6364ce203dc3a9f56f20e750eb41ecade",
+          "call_sites": []
+        }
+      ],
+      "edges": [
+        {
+          "source_id": "85dcd111d51baf03851b942b437102f2e444295af25523e6113f9d0acf6b2613",
+          "state": "resolved",
+          "target_id": "f2851c183478e9779591a51b0536d0b71a0bfb2de29ebcdabe656fdf6fbed616",
+          "call_site": {
+            "path": "alias_user.py",
+            "start": {
+              "row": 4,
+              "col": 11,
+              "offset": 62
+            },
+            "end": {
+              "row": 4,
+              "col": 18,
+              "offset": 69
+            }
+          }
+        }
+      ],
+      "diagnostics": []
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [],
+    "negative_assertions": [
+      "the alias name alias creates no symbol and no symbol ID; only pkg.mod.original exists (\u00a77.3)",
+      "the call through alias resolves to the original identity's ID, not an alias-derived ID (BVR-12)",
+      "symbol order follows (path, start, qualified_name, kind, id): alias_user.use precedes pkg/mod.py original (\u00a79)",
+      "status is ok: the alias resolves and no diagnostic exists (\u00a75)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "9a33607ef5c640810a9fc000061adc5b6a09a1d29ff971a405684673db6759fa"
+    }
+  }
+}

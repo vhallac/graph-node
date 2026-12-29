@@ -1,0 +1,58 @@
+{
+  "case_id": "naming/broken-chain-namespace",
+  "schema_version": 1,
+  "query_version": 1,
+  "source": "tests/fixtures/sources/naming/pkg/broken/mod.py",
+  "arguments": {
+    "root": "tests/fixtures/sources/naming",
+    "symbol": "broken_target",
+    "depth": 1
+  },
+  "expectation": {
+    "kind": "golden",
+    "result": {
+      "query_version": 1,
+      "schema_version": 1,
+      "tool_version": "0.1.0",
+      "query": {
+        "root": "tests/fixtures/sources/naming",
+        "symbol": "broken_target",
+        "depth": 1
+      },
+      "status": "unresolved",
+      "symbols": [],
+      "edges": [],
+      "diagnostics": [
+        {
+          "code": "unsupported_layout",
+          "message": "package layout for pkg/broken/mod.py is unsupported: parent chain pkg/broken is missing __init__.py; no module name is guessed",
+          "path": "pkg/broken/mod.py",
+          "start": null,
+          "end": null
+        }
+      ]
+    },
+    "error": null,
+    "exit": 0,
+    "diagnostics": [
+      {
+        "code": "unsupported_layout",
+        "message": "package layout for pkg/broken/mod.py is unsupported: parent chain pkg/broken is missing __init__.py; no module name is guessed",
+        "path": "pkg/broken/mod.py",
+        "start": null,
+        "end": null
+      }
+    ],
+    "negative_assertions": [
+      "no qualified name is guessed: pkg.broken.mod.broken_target never appears (\u00a77.3, BVR-12)",
+      "the broken parent chain is treated as a namespace/unsupported layout, not a standalone module (\u00a77.1, BVR-11)",
+      "status is unresolved, never ok or ambiguous: the definition has no canonical name (\u00a75, EXT-2)",
+      "the diagnostic carries the repository-relative path with null start/end, matching file-level gaps (\u00a711.1)"
+    ],
+    "deterministic_bytes": {
+      "format": "compact-utf8-single-lf",
+      "covers": "framed-output",
+      "sha256": "6c2555dc1ef57e3093c1543b002e74a1f204c511e540f766fa94c55a64556d24"
+    }
+  }
+}

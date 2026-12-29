@@ -1,0 +1,25 @@
+name: migration-contract
+
+# BR-2 (issue #8): contract, affected fixtures/goldens, and validators must
+# land together. The base is the PR event's base SHA via git merge-base;
+# developer-local branch names are never used.
+
+on:
+  pull_request:
+    paths:
+      - "design/cli-json-contract.md"
+      - "tests/manifest_validation.py"
+      - "tests/synthetic/**"
+      - "tests/migration_atomicity_ci.py"
+      - ".github/workflows/migration-contract.yml"
+
+jobs:
+  br2-atomicity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v5
+      - name: BR-2 migration change set is atomic
+        run: uv run python tests/migration_atomicity_ci.py "${{ github.event.pull_request.base.sha }}"
