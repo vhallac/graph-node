@@ -18,7 +18,6 @@ import re
 from pathlib import Path
 
 import pytest
-
 from manifest_validation import ManifestError, framed_bytes_sha256, validate_case
 
 TESTS = Path(__file__).resolve().parent
@@ -213,7 +212,9 @@ def test_bvr2_depth1_is_bidirectional_with_default_echo() -> None:
     starts = [s["start"]["offset"] for s in result["symbols"]]
     assert starts == sorted(starts) == [0, 33, 66]
     # §10 ordering: edges sorted by (source_id, target_id, call_site ...).
-    keys = [(e["source_id"], e["target_id"], e["call_site"]["start"]["offset"]) for e in result["edges"]]
+    keys = [
+        (e["source_id"], e["target_id"], e["call_site"]["start"]["offset"]) for e in result["edges"]
+    ]
     assert keys == sorted(keys)
     assert result["status"] == "ok" and result["diagnostics"] == []
 

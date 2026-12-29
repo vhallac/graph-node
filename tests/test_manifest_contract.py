@@ -22,10 +22,10 @@ from manifest_validation import (
     ManifestError,
     validate_case,
     validate_migration,
+    validate_v2_diagnostic_projections,
     validate_v2_diagnostic_vectors,
     validate_v2_kind_vectors,
     validate_v2_migration,
-    validate_v2_diagnostic_projections,
     validate_v2_reference_vectors,
     validate_v2_selection,
 )

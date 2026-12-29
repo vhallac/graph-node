@@ -51,7 +51,10 @@ GOLDENS = tuple(
         "module-collision",
     )
 )
-UNSUPPORTED_GOLDENS = (MANIFESTS / "broken-chain-namespace.json", MANIFESTS / "module-collision.json")
+UNSUPPORTED_GOLDENS = (
+    MANIFESTS / "broken-chain-namespace.json",
+    MANIFESTS / "module-collision.json",
+)
 
 SYMBOL_FIELDS = {
     "id",

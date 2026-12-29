@@ -28,6 +28,7 @@ addopts = "--strict-config --strict-markers"
 [tool.ruff]
 target-version = "py312"
 line-length = 100
+extend-exclude = ["tests/fixtures/sources"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]

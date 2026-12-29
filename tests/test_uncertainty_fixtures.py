@@ -205,7 +205,7 @@ def test_bvr8_every_non_resolved_edge_has_a_diagnostic() -> None:
         assert result["diagnostics"]
         # Exactly one diagnostic per non-resolved edge, at its call-site span.
         assert len(result["diagnostics"]) == len(result["edges"])
-        for diag, edge in zip(result["diagnostics"], result["edges"]):
+        for diag, edge in zip(result["diagnostics"], result["edges"], strict=True):
             assert set(diag) == DIAG_FIELDS
             assert diag["path"] == edge["call_site"]["path"]
             assert diag["start"] == edge["call_site"]["start"]
@@ -215,7 +215,10 @@ def test_bvr8_every_non_resolved_edge_has_a_diagnostic() -> None:
 
 def test_bvr8_diagnostic_codes_match_edge_states() -> None:
     assert _load(DYNAMIC)["expectation"]["result"]["diagnostics"][0]["code"] == "dynamic_reference"
-    assert _load(UNRESOLVED)["expectation"]["result"]["diagnostics"][0]["code"] == "unresolved_reference"
+    assert (
+        _load(UNRESOLVED)["expectation"]["result"]["diagnostics"][0]["code"]
+        == "unresolved_reference"
+    )
     mixed_codes = [d["code"] for d in _load(MIXED)["expectation"]["result"]["diagnostics"]]
     assert mixed_codes == ["unresolved_reference", "dynamic_reference"]
 
@@ -257,7 +260,10 @@ def test_bvr16_every_analyzed_reference_emits_an_edge() -> None:
         for edge in result["edges"]:
             assert set(edge) == EDGE_FIELDS
             assert edge["source_id"] in ids
-            assert edge["call_site"]["path"] == json.loads(path.read_text())["source"].split("/")[-1]
+            assert (
+                edge["call_site"]["path"]
+                == json.loads(path.read_text())["source"].split("/")[-1]
+            )
     # All target_id values are null for non-resolved states (§10).
     for path in (DYNAMIC, UNRESOLVED, MIXED):
         for edge in _load(path)["expectation"]["result"]["edges"]:

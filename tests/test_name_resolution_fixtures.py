@@ -18,7 +18,6 @@ import re
 from pathlib import Path
 
 import pytest
-
 from manifest_validation import ManifestError, framed_bytes_sha256, validate_case
 
 TESTS = Path(__file__).resolve().parent

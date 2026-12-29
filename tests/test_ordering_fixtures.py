@@ -60,8 +60,8 @@ def _load(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def _loc_key(l: dict) -> tuple:
-    return (l["row"], l["col"], l["offset"])
+def _loc_key(loc: dict) -> tuple:
+    return (loc["row"], loc["col"], loc["offset"])
 
 
 def _opt(value, mapped, null):
@@ -149,7 +149,9 @@ def test_bvr5_deterministic_bytes_no_timestamps_no_absolute_paths() -> None:
     for path in GOLDENS:
         manifest = _load(path)
         result = manifest["expectation"]["result"]
-        assert manifest["expectation"]["deterministic_bytes"]["sha256"] == framed_bytes_sha256(result)
+        assert (
+            manifest["expectation"]["deterministic_bytes"]["sha256"] == framed_bytes_sha256(result)
+        )
         text = json.dumps(result)
         for word in forbidden:
             assert word not in text
@@ -179,7 +181,9 @@ def test_bvr6_compact_utf8_key_sorted_single_lf() -> None:
         spaced = json.dumps(result, sort_keys=True, indent=2, ensure_ascii=False) + "\n"
         assert hashlib.sha256(spaced.encode()).hexdigest() != expected
         # compact, code-point-sorted keys with exactly one trailing LF reproduce it
-        compact = json.dumps(result, sort_keys=True, separators=(",", ":"), ensure_ascii=False) + "\n"
+        compact = (
+            json.dumps(result, sort_keys=True, separators=(",", ":"), ensure_ascii=False) + "\n"
+        )
         assert hashlib.sha256(compact.encode()).hexdigest() == expected
 
 
@@ -222,7 +226,9 @@ def test_bvr17_edge_null_first_and_tied_prefix() -> None:
     assert unresolved["target_id"] is None and resolved["target_id"] is not None
     # A null target_id sorts first even though the resolved call site is earlier.
     assert _loc_key(unresolved["call_site"]["start"]) > _loc_key(resolved["call_site"]["start"])
-    assert [_edge_key(e) for e in null_first["edges"]] == sorted(_edge_key(e) for e in null_first["edges"])
+    assert [_edge_key(e) for e in null_first["edges"]] == sorted(
+        _edge_key(e) for e in null_first["edges"]
+    )
     tied = _load(MANIFESTS / "ordering-tie-callsite.json")["expectation"]["result"]
     e_a, e_b = tied["edges"]
     assert e_a["source_id"] == e_b["source_id"] and e_a["target_id"] == e_b["target_id"]
@@ -262,9 +268,13 @@ def test_bvr19_diagnostic_null_location_first() -> None:
     diag = _load(MANIFESTS / "ordering-diag-null-first.json")["expectation"]["result"]
     first, second = diag["diagnostics"]
     assert first["path"] is None and second["path"] == "alpha.py"
-    assert [_diag_key(d) for d in diag["diagnostics"]] == sorted(_diag_key(d) for d in diag["diagnostics"])
+    assert [_diag_key(d) for d in diag["diagnostics"]] == sorted(
+        _diag_key(d) for d in diag["diagnostics"]
+    )
     null_first = _load(MANIFESTS / "ordering-null-first.json")["expectation"]["result"]
-    assert [_diag_key(d) for d in null_first["diagnostics"]] == sorted(_diag_key(d) for d in null_first["diagnostics"])
+    assert [_diag_key(d) for d in null_first["diagnostics"]] == sorted(
+        _diag_key(d) for d in null_first["diagnostics"]
+    )
 
 
 # claim: issue-1-DATA-4/diagnostic-fields-and-null-forms

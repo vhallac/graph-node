@@ -17,14 +17,13 @@ import json
 from pathlib import Path
 
 import pytest
-
 from manifest_validation import (
     ManifestError,
     baseline_freeze_blocked,
     framed_bytes_sha256,
     validate_case,
-    validate_missing_answer_draft,
     validate_migration,
+    validate_missing_answer_draft,
     validate_v2_diagnostic_projections,
 )
 
@@ -123,9 +122,9 @@ def test_bvr4_no_limit_or_truncation_field_anywhere() -> None:
     for manifest in _corpus().values():
         assert not (set(manifest["arguments"]) & forbidden), manifest["case_id"]
 
-        def _scan(node) -> None:
+        def _scan(node, case_id: str = manifest["case_id"]) -> None:
             if isinstance(node, dict):
-                assert not (set(node) & forbidden), manifest["case_id"]
+                assert not (set(node) & forbidden), case_id
                 for value in node.values():
                     _scan(value)
             elif isinstance(node, list):
@@ -234,7 +233,6 @@ def test_data3_every_corpus_case_validates() -> None:
 def test_data6_symbols_and_diagnostics_stay_in_own_source() -> None:
     for manifest in _corpus().values():
         case_id = manifest["case_id"]
-        source_name = Path(manifest["source"]).name
         assert (TESTS.parent / manifest["source"]).is_file(), case_id
         expectation = manifest["expectation"]
         if expectation["kind"] in {"golden", "negative"}:
@@ -244,7 +242,7 @@ def test_data6_symbols_and_diagnostics_stay_in_own_source() -> None:
             continue
         root = TESTS.parent / manifest["arguments"]["root"]
 
-        def _in_scope(rel: str | None) -> bool:
+        def _in_scope(rel: str | None, root: Path = root) -> bool:
             if rel is None:
                 return True
             resolved = (root / rel).resolve()
@@ -384,7 +382,9 @@ def test_ext5_synthetic_migrations_guard_failures() -> None:
     rewritten_prior = dict(prior)
     rewritten_prior["synthetic/rewritten-prior-case"] = _load(FOUNDATION)
     rewritten_changed = copy.deepcopy(rewritten_prior)
-    rewritten_changed["synthetic/rewritten-prior-case"]["expectation"]["result"]["status"] = "ambiguous"
+    rewritten_changed["synthetic/rewritten-prior-case"]["expectation"]["result"]["status"] = (
+        "ambiguous"
+    )
     with pytest.raises(ManifestError, match="prior-version data"):
         validate_migration(rewritten, rewritten_prior, rewritten_changed)
 

@@ -18,9 +18,8 @@ import re
 from pathlib import Path
 
 import tree_sitter_python
-from tree_sitter import Language, Parser
-
 from manifest_validation import framed_bytes_sha256, validate_case
+from tree_sitter import Language, Parser
 
 TESTS = Path(__file__).resolve().parent
 FIXTURES = TESTS / "fixtures"
@@ -147,7 +146,8 @@ def test_sc3_source_byte_sources_are_minimal() -> None:
     assert "def deco_target(x):" in text and "def inline(v):" in text
     assert "async def fetch(url):" in text
     assert "# leading comment" in text and "# middle comment" in text
-    assert text.count("inline(x)") == 1 and text.count("inline(y)") == 1  # exactly the two call sites
+    # exactly the two call sites
+    assert text.count("inline(x)") == 1 and text.count("inline(y)") == 1
     text = (BYTES / "onesuite.py").read_text(encoding="utf-8")
     assert text == "def inline():\n    return 7\n"
     text = (BYTES / "commented.py").read_text(encoding="utf-8")
@@ -229,7 +229,9 @@ def test_bvr10_identity_is_five_fields_only() -> None:
     assert before["signature"].replace("before", "after") == after["signature"]
     assert (before["start"], before["end"]) != (after["start"], after["end"])
     assert _symbol_id(before) == before["id"] and _symbol_id(after) == after["id"]
-    before_neg = _load(MANIFESTS / "bytes-reorder-before.json")["expectation"]["negative_assertions"]
+    before_neg = _load(MANIFESTS / "bytes-reorder-before.json")["expectation"][
+        "negative_assertions"
+    ]
     after_neg = _load(MANIFESTS / "bytes-reorder-after.json")["expectation"]["negative_assertions"]
     assert any("no edit-stable identity" in n for n in before_neg)
     assert any("rescan" in n and "no order-independent identity" in n for n in after_neg)
@@ -247,7 +249,7 @@ def test_bvr13_locations_rederive_from_pinned_grammar() -> None:
         "bytes-reorder-before": ("reorder_pair.py", ["before"]),
         "bytes-reorder-after": ("reorder_pair.py", ["after"]),
     }
-    for manifest_name, (source, names) in checks.items():
+    for manifest_name, (_source, names) in checks.items():
         result = _load(MANIFESTS / f"{manifest_name}.json")["expectation"]["result"]
         assert [s["qualified_name"].rsplit(".", 1)[1] for s in result["symbols"]] == names
         for symbol in result["symbols"]:
@@ -256,7 +258,9 @@ def test_bvr13_locations_rederive_from_pinned_grammar() -> None:
             # Definition span: end at the pinned block node's parent end,
             # start at the first decorator or the def/async def keyword.
             assert symbol["end"] == facts["end"]
-            assert symbol["start"] == _expected_start(path, symbol["qualified_name"].rsplit(".", 1)[1])
+            assert symbol["start"] == _expected_start(
+                path, symbol["qualified_name"].rsplit(".", 1)[1]
+            )
             # Zero-based rows, UTF-8 byte positions, end-exclusive spans.
             text = path.read_bytes()
             assert text[symbol["start"]["offset"]:symbol["end"]["offset"]].decode("utf-8")
@@ -289,7 +293,7 @@ def test_bvr14_signature_and_body_slices_are_exact() -> None:
         "bytes-reorder-before": ("reorder_pair.py", ["before"]),
         "bytes-reorder-after": ("reorder_pair.py", ["after"]),
     }
-    for manifest_name, (source, names) in checks.items():
+    for manifest_name, (_source, _names) in checks.items():
         result = _load(MANIFESTS / f"{manifest_name}.json")["expectation"]["result"]
         for symbol in result["symbols"]:
             path = BYTES / symbol["path"]

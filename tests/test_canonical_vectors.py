@@ -22,14 +22,13 @@ from pathlib import Path
 
 import pytest
 import tree_sitter_python
-from tree_sitter import Language, Parser
-
 from manifest_validation import (
     ManifestError,
     framed_bytes_sha256,
     validate_case,
     validate_v2_diagnostic_projections,
 )
+from tree_sitter import Language, Parser
 
 TESTS = Path(__file__).resolve().parent
 FIXTURES = TESTS / "fixtures"
@@ -81,7 +80,7 @@ def _rfc8785_string(s: str) -> str:
         if ch in _ESCAPES:
             parts.append(_ESCAPES[ch])
         elif ord(ch) < 0x20:
-            parts.append("\\u%04x" % ord(ch))
+            parts.append(f"\\u{ord(ch):04x}")
         else:
             parts.append(ch)
     return '"' + "".join(parts) + '"'
@@ -211,8 +210,11 @@ def test_sc5_canonical_and_output_vectors_exist() -> None:
         det = expectation["deterministic_bytes"]
         assert det["covers"] in FORMAT_BY_COVERS
         assert det["format"] == FORMAT_BY_COVERS[det["covers"]]
-    assert _load(MANIFESTS / "canonical-onesuite-inline.json")["expectation"]["result"] == RESULT_ONESUITE
-    assert _load(MANIFESTS / "canonical-decorated-fetch.json")["expectation"]["result"] == RESULT_DECORATED
+    for name, expected in (
+        ("canonical-onesuite-inline.json", RESULT_ONESUITE),
+        ("canonical-decorated-fetch.json", RESULT_DECORATED),
+    ):
+        assert _load(MANIFESTS / name)["expectation"]["result"] == expected
 
 
 # §12/§13: format and coverage are one paired metadata choice.
@@ -251,7 +253,9 @@ def test_ext3_exact_value_raw_rfc8785_without_framing_lf() -> None:
         assert not canonical.endswith(b"\n")
         assert canonical.endswith(b"}")
         assert canonical_sha256(result) == det["sha256"]
-        framed = (json.dumps(result, sort_keys=True, separators=(",", ":"), ensure_ascii=False) + "\n").encode("utf-8")
+        framed = (
+            json.dumps(result, sort_keys=True, separators=(",", ":"), ensure_ascii=False) + "\n"
+        ).encode("utf-8")
         assert hashlib.sha256(framed).hexdigest() != det["sha256"]
         drifted = dict(result, status="unresolved")
         assert canonical_sha256(drifted) != det["sha256"]  # a different value fails
@@ -278,10 +282,17 @@ def test_ext7_output_and_canonical_vectors_are_independent() -> None:
     assert framed_digest != canonical_digest
     for name in FRAMED_GOLDENS:
         result = RESULT_ONESUITE if "onesuite" in name else RESULT_DECORATED
-        assert framed_bytes_sha256(result) == framed_manifests[name]["expectation"]["deterministic_bytes"]["sha256"]
-        assert canonical_sha256(result) == _load(MANIFESTS / ("canonical-" + name.split("bytes-", 1)[1] + ".json"))["expectation"]["deterministic_bytes"]["sha256"]
-    assert framed_bytes_sha256(RESULT_ONESUITE) == _load(MANIFESTS / "bytes-onesuite-inline.json")["expectation"]["deterministic_bytes"]["sha256"]
-    assert framed_bytes_sha256(RESULT_DECORATED) == _load(MANIFESTS / "bytes-decorated-fetch.json")["expectation"]["deterministic_bytes"]["sha256"]
+        assert (
+            framed_bytes_sha256(result)
+            == framed_manifests[name]["expectation"]["deterministic_bytes"]["sha256"]
+        )
+        manifest_name = "canonical-" + name.split("bytes-", 1)[1] + ".json"
+        det = _load(MANIFESTS / manifest_name)["expectation"]["deterministic_bytes"]
+        assert canonical_sha256(result) == det["sha256"]
+    det = _load(MANIFESTS / "bytes-onesuite-inline.json")["expectation"]["deterministic_bytes"]
+    assert framed_bytes_sha256(RESULT_ONESUITE) == det["sha256"]
+    det = _load(MANIFESTS / "bytes-decorated-fetch.json")["expectation"]["deterministic_bytes"]
+    assert framed_bytes_sha256(RESULT_DECORATED) == det["sha256"]
 
 
 # claim: issue-1-BVR-6/output-byte-vector
@@ -298,7 +309,8 @@ def test_bvr6_output_vector_compact_sorted_single_lf() -> None:
         payload = json.dumps(result, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
         compact = json.dumps(result, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
         assert payload == compact  # no insignificant whitespace (compact form)
-        assert payload != json.dumps(result, sort_keys=True, separators=(", ", ": "))  # whitespace form differs
+        # whitespace form differs
+        assert payload != json.dumps(result, sort_keys=True, separators=(", ", ": "))
         framed = (payload + "\n").encode("utf-8")
         assert framed.count(b"\n") == 1  # exactly one trailing LF, no other framing bytes
         assert hashlib.sha256(framed).hexdigest() == det["sha256"]
@@ -332,11 +344,31 @@ def test_bvr7_rfc8785_exact_values_safe_integers_no_whole_result_digest() -> Non
         rfc8785(SAFE_MAX + 1)
     # RFC 8785 string form: raw UTF-8, lowercase short/\u escapes, UTF-16 key
     # ordering (identical to code-point order for these BMP ASCII keys).
-    assert rfc8785("é") == '"é"' and "é".encode("utf-8") == b"\xc3\xa9"
+    assert rfc8785("é") == '"é"' and "é".encode() == b"\xc3\xa9"
     assert rfc8785("\x01") == '"\\u0001"'
     # No whole-result digest field anywhere in the V1 envelope or records.
-    envelope_keys = {"query_version", "schema_version", "tool_version", "query", "status", "symbols", "edges", "diagnostics"}
-    symbol_keys = {"id", "qualified_name", "kind", "language", "path", "start", "end", "signature", "body_hash", "call_sites"}
+    envelope_keys = {
+        "query_version",
+        "schema_version",
+        "tool_version",
+        "query",
+        "status",
+        "symbols",
+        "edges",
+        "diagnostics",
+    }
+    symbol_keys = {
+        "id",
+        "qualified_name",
+        "kind",
+        "language",
+        "path",
+        "start",
+        "end",
+        "signature",
+        "body_hash",
+        "call_sites",
+    }
     edge_keys = {"source_id", "state", "target_id", "call_site"}
     for result in (RESULT_ONESUITE, RESULT_DECORATED):
         assert set(result) == envelope_keys
@@ -348,7 +380,11 @@ def test_bvr7_rfc8785_exact_values_safe_integers_no_whole_result_digest() -> Non
     # The only digests in a record are the §7.5 id and the §8.4 body_hash.
     for name in ALL_GOLDENS:
         manifest = _load(MANIFESTS / f"{name}.json")
-        assert manifest["expectation"]["deterministic_bytes"].keys() == {"format", "covers", "sha256"}
+        assert manifest["expectation"]["deterministic_bytes"].keys() == {
+            "format",
+            "covers",
+            "sha256",
+        }
 
 
 # claim: issue-1-BVR-14/body-hash-vector-exact-slice
@@ -356,12 +392,24 @@ def test_bvr7_rfc8785_exact_values_safe_integers_no_whole_result_digest() -> Non
 # exact header bytes; decorator reordering requires a rescan.
 def test_bvr14_body_hash_vector_uses_exact_source_slice() -> None:
     for manifest, result, facts, name in (
-        (_load(MANIFESTS / "canonical-onesuite-inline.json"), RESULT_ONESUITE, FACTS_ONESUITE, "inline"),
-        (_load(MANIFESTS / "canonical-decorated-fetch.json"), RESULT_DECORATED, FACTS_DECORATED, "fetch"),
+        (
+            _load(MANIFESTS / "canonical-onesuite-inline.json"),
+            RESULT_ONESUITE,
+            FACTS_ONESUITE,
+            "inline",
+        ),
+        (
+            _load(MANIFESTS / "canonical-decorated-fetch.json"),
+            RESULT_DECORATED,
+            FACTS_DECORATED,
+            "fetch",
+        ),
     ):
         sym = manifest["expectation"]["result"]["symbols"][0]
         assert sym == result["symbols"][0]
-        block_slice = (BYTES / sym["path"]).read_bytes()[facts[name]["block_start"] : facts[name]["block_end"]]
+        block_slice = (BYTES / sym["path"]).read_bytes()[
+            facts[name]["block_start"] : facts[name]["block_end"]
+        ]
         assert hashlib.sha256(block_slice).hexdigest() == sym["body_hash"]
         # The slice is exactly the block node: header/decorator/out-of-block
         # bytes are excluded (§8.4).
@@ -377,7 +425,7 @@ def test_bvr14_body_hash_vector_uses_exact_source_slice() -> None:
 # BVR-15: symbol IDs hash the specified canonical array with lowercase
 # SHA-256 over RFC 8785 bytes; symbol/call-site ordering stays total.
 def test_bvr15_symbol_id_vector_is_canonical_array_sha256() -> None:
-    for name, result in (
+    for name, _result in (
         ("canonical-onesuite-inline", RESULT_ONESUITE),
         ("canonical-decorated-fetch", RESULT_DECORATED),
     ):
@@ -392,8 +440,13 @@ def test_bvr15_symbol_id_vector_is_canonical_array_sha256() -> None:
         assert hashlib.sha256(rfc8785(drifted).encode("utf-8")).hexdigest() != sym["id"]
         # Symbol ordering tuple (path, start, qualified_name, kind, id) is
         # total over the vector set.
-        symbols = [s for _, r in (("a", RESULT_ONESUITE), ("b", RESULT_DECORATED)) for s in r["symbols"]]
-        tuples = [(s["path"], rfc8785(s["start"]), s["qualified_name"], s["kind"], s["id"]) for s in symbols]
+        symbols = [
+            s for _, r in (("a", RESULT_ONESUITE), ("b", RESULT_DECORATED)) for s in r["symbols"]
+        ]
+        tuples = [
+            (s["path"], rfc8785(s["start"]), s["qualified_name"], s["kind"], s["id"])
+            for s in symbols
+        ]
         assert len(set(tuples)) == len(tuples)
 
 
@@ -405,7 +458,9 @@ def test_data5_vectors_carry_value_algorithm_and_separate_framing() -> None:
     for name in ALL_GOLDENS:
         manifest = _load(MANIFESTS / f"{name}.json")
         validate_case(manifest)
-        assert manifest["source"].startswith("tests/fixtures/sources/bytes/")
+        assert manifest["source"].startswith(
+            "tests/fixtures/sources/bytes/"
+        )
         assert (TESTS.parent / manifest["source"]).exists()
         det = manifest["expectation"]["deterministic_bytes"]
         assert isinstance(det["sha256"], str) and len(det["sha256"]) == 64
@@ -414,8 +469,14 @@ def test_data5_vectors_carry_value_algorithm_and_separate_framing() -> None:
         assert manifest["expectation"]["result"] is not None
     # The two vector families remain separate: no manifest covers both byte
     # contracts, and no digest appears in both families.
-    framed_digests = {_load(MANIFESTS / f"{n}.json")["expectation"]["deterministic_bytes"]["sha256"] for n in FRAMED_GOLDENS}
-    canonical_digests = {_load(MANIFESTS / f"{n}.json")["expectation"]["deterministic_bytes"]["sha256"] for n in CANONICAL_GOLDENS}
+    framed_digests = {
+        _load(MANIFESTS / f"{n}.json")["expectation"]["deterministic_bytes"]["sha256"]
+        for n in FRAMED_GOLDENS
+    }
+    canonical_digests = {
+        _load(MANIFESTS / f"{n}.json")["expectation"]["deterministic_bytes"]["sha256"]
+        for n in CANONICAL_GOLDENS
+    }
     assert not (framed_digests & canonical_digests)
 
 
